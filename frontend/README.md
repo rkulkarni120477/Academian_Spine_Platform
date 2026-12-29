@@ -14,10 +14,10 @@ Copy-Item .env.example .env.local   # then set NEXT_PUBLIC_TENANT_SLUG
 
 `NEXT_PUBLIC_*` values are bundled into the browser. Never put secrets or AWS keys here.
 
-| Variable | Purpose |
-| --- | --- |
+| Variable                   | Purpose                                         |
+| -------------------------- | ----------------------------------------------- |
 | `NEXT_PUBLIC_API_BASE_URL` | Backend origin, default `http://localhost:8000` |
-| `NEXT_PUBLIC_TENANT_SLUG` | Tenant pre-filled on the login form |
+| `NEXT_PUBLIC_TENANT_SLUG`  | Tenant pre-filled on the login form             |
 
 ## Run
 
@@ -61,4 +61,3 @@ npm run build         # production build, includes type checking
 - Generation and AI review are shown as "not yet available" (no backend endpoint yet).
 - No user directory endpoint exists, so SME assignment takes a user ID typed by the reviewer.
 - No review-queue endpoint exists, so `/reviews` is built from spines and their versions.
-- No endpoint lists the bound sources of a spine other than `GET /spines/{id}/sources`, which is used.

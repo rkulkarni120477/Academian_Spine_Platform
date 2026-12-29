@@ -52,7 +52,12 @@ def test_unknown_format_and_missing_header_are_rejected() -> None:
 
 
 def test_crosswalk_is_disabled_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.core.config import get_settings
+
     monkeypatch.delenv("CROSSWALK_ENABLED", raising=False)
+    get_settings.cache_clear()
     assert crosswalk_enabled() is False
     monkeypatch.setenv("CROSSWALK_ENABLED", "true")
+    get_settings.cache_clear()
     assert crosswalk_enabled() is True
+    get_settings.cache_clear()
