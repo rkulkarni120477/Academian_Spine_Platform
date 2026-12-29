@@ -58,6 +58,7 @@ npm run build         # production build, includes type checking
 
 ## Known gaps
 
-- Generation and AI review are shown as "not yet available" (no backend endpoint yet).
-- No user directory endpoint exists, so SME assignment takes a user ID typed by the reviewer.
-- No review-queue endpoint exists, so `/reviews` is built from spines and their versions.
+- "AI-assisted review" is a labelled stub on the review page. No backend endpoint exists for it.
+- Generation needs a library source; a draft is created for human review and never approved or published by the AI.
+- SME assignment uses the tenant directory (creators and admins only).
+- `/reviews` uses `GET /api/v1/reviews/queue`. APPROVED versions are not in the queue; open them from the spine page.

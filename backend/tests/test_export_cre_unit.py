@@ -14,7 +14,13 @@ from app.api.routes.export_cre import router
 from app.export.cre.builder import build_workbook
 from app.export.cre.constants import CRE_TEMPLATE_SHA256_BY_FILENAME
 from app.export.cre.profile import UNRESOLVED_ROLE, load_export_profile
-from app.export.cre.resolve import BLOCK_NO_VALUES, WARN_AUTHORITY_UNAVAILABLE, resolve_rows
+from app.export.cre.resolve import (
+    BLOCK_NO_VALUES,
+    AuthorityEntry,
+    ConceptInput,
+    ReferenceData,
+    resolve_rows,
+)
 from app.export.cre.template import load_template
 from app.services.export.cre import CRE_PROFILE_ID, CRE_PROFILE_VERSION
 from app.services.spine.contract import FIELD_TO_HEADER
@@ -26,6 +32,29 @@ def _profile():
 
 def _national_row(course: str) -> dict[str, str]:
     return {name: "" for name in FIELD_TO_HEADER} | {"course_id_national": course}
+
+
+# SYNTHETIC FIXTURE: not authoritative data. Operators supply the real USMO, taxonomy and catalog files.
+def _reference() -> ReferenceData:
+    return ReferenceData(
+        subject_names={"FIXTURE_SUBJECT": "Fixture Subject"},
+        active_catalog_keys=frozenset({"ADVANCE_CTE"}),
+    )
+
+
+def _concept(
+    status: str = "APPROVED", subject: str | None = "FIXTURE_SUBJECT", **kwargs
+) -> ConceptInput:
+    usmo = AuthorityEntry(
+        usmo_id="FIXTURE-USMO-1", title="Fixture USMO text", k12_subject_code=subject
+    )
+    return ConceptInput(
+        concept_id=kwargs.pop("concept_id", uuid.uuid4()),
+        status=status,
+        spine_row=_national_row("A") | {"national_cluster": "Fixture cluster"},
+        usmo=usmo,
+        alignments=tuple(kwargs.pop("alignments", ())),
+    )
 
 
 def test_profile_has_233_columns_and_pinned_template() -> None:
@@ -52,25 +81,20 @@ def test_headers_follow_profile_order() -> None:
     assert headers == [m.header for m in profile.physical_columns()]
 
 
-def test_resolver_leaves_authority_fields_blank_and_warns() -> None:
-    profile = _profile()
-    ids = [uuid.uuid4(), uuid.uuid4()]
-    resolution = resolve_rows(profile, [_national_row("A"), _national_row("B")], ids)
-    assert [r.source_id for r in resolution.rows] == ids
-    assert all(r.values == {} for r in resolution.rows)
-    codes = {w["code"] for w in resolution.warnings}
-    assert WARN_AUTHORITY_UNAVAILABLE in codes
-    assert {b["code"] for b in resolution.blocking} == {BLOCK_NO_VALUES}
+def test_resolver_without_approved_concepts_blocks_with_no_values() -> None:
+    resolution = resolve_rows(_profile(), [], _reference())
+    assert [b["code"] for b in resolution.blocking] == [BLOCK_NO_VALUES]
+    assert resolution.rows == []
 
 
 def test_resolver_rejects_misaligned_inputs() -> None:
-    with pytest.raises(ValueError):
-        resolve_rows(_profile(), [_national_row("A")], [])
+    with pytest.raises(TypeError):
+        resolve_rows(_profile(), [_concept()], None)  # type: ignore[arg-type]
 
 
 def test_builder_writes_233_columns_and_neutralises_formula_cells() -> None:
     profile = _profile()
-    resolution = resolve_rows(profile, [_national_row("A")], [uuid.uuid4()])
+    resolution = resolve_rows(profile, [_concept()], _reference())
     writable = [m for m in profile.physical_columns() if m.field_role != UNRESOLVED_ROLE]
     target = writable[0]
     resolution.rows[0].values[f"{target.group_key}.{target.name}"] = '=HYPERLINK("x")'
@@ -90,11 +114,10 @@ def test_builder_writes_233_columns_and_neutralises_formula_cells() -> None:
 
 def test_builder_output_is_deterministic_by_content() -> None:
     profile = _profile()
-    row_ids = [uuid.uuid4()]
     target = next(m for m in profile.physical_columns() if m.field_role != UNRESOLVED_ROLE)
 
     def build_once():
-        resolution = resolve_rows(profile, [_national_row("A")], row_ids)
+        resolution = resolve_rows(profile, [_concept()], _reference())
         resolution.rows[0].values[f"{target.group_key}.{target.name}"] = "Value"
         return build_workbook(profile, resolution.rows)
 

@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app.services.catalog.parsers import ImportFormatError, parse_records
 from app.services.usmo.models import UsmoEntry
 
-_OPTIONAL = ("description",)
+_OPTIONAL = ("description", "k12_subject_code")
 
 
 class UsmoError(ValueError):
@@ -46,6 +46,7 @@ def import_usmo_entries(
             usmo_id=r.key,
             title=r.title,
             description=r.extra.get("description", ""),
+            k12_subject_code=r.extra.get("k12_subject_code") or None,
             created_by=user_id,
         )
         for r in records

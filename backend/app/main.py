@@ -16,10 +16,14 @@ from app.api.routes import (
     approvals,
     auth,
     catalogs,
+    crawl,
     crosswalk,
+    directory,
+    enrichment,
     export_cre,
     generation,
     health,
+    k12,
     library,
     mcp_clients,
     spines,
@@ -71,6 +75,10 @@ def create_app() -> FastAPI:
     app.include_router(crosswalk.router)
     app.include_router(mcp_clients.router)
     app.include_router(approvals.router)
+    app.include_router(directory.router)
+    app.include_router(enrichment.router)
+    app.include_router(crawl.router)
+    app.include_router(k12.router)
     return app
 
 

@@ -31,3 +31,13 @@ Checkpoint delivery notes for the Academian Spine Platform.
 - **MCP policy (chosen, not yet built).** Client credentials are issued per tenant by an ADMIN and are scoped read or write. Writes and deletes require a stored human approval before execution. Tokens are short-lived and revocable, and every MCP call is audited with tenant and client identity.
 - **Process note.** Phase 2 artifacts were drafted before the Phase 1 checkpoint was approved. They are drafts only and remain gated on your review.
 - No files under `Reference Code/` were changed. Application code exists only under `backend/` as of Phase 3.
+
+## 2026-12-29
+
+- **Phase 4 build-out, integrated.** Routers for USMO and taxonomy, catalogs, crosswalk (off by default), CRE export, generation, MCP client credentials, approvals, directory and review queue, enrichment, and crawl are registered in `backend/app/main.py`. Migrations run `0001` through `0011`, with `0011_authority` the single head.
+- **Frontend.** Next.js app wired to the backend: login, spines, reviews with a user picker and review queue, library, exports, and Generate-with-AI through the generation-job endpoints. "AI-assisted review" is still a stub.
+- **Backend test status.** Full suite: 222 passed, 76 skipped, 0 failed. Every skip is a database-backed test; the owner role is still needed to run them.
+- **Not verified.** No migration has been run against PostgreSQL, and no row-level-security test has run. Live Bedrock calls have not been run.
+- **Known gaps.** CRE export returns 409 until operator-provided USMO, catalog and K-12 taxonomy data is loaded. Crawling does not render JavaScript pages and does not follow HTML anchor links. The DNS-rebinding gap in the SSRF guard is open. Enrichment is partial, and the K-12 port is in progress.
+- **Housekeeping.** Compose worker command corrected. Backend and frontend Dockerfiles added. `AGENTS.md` lists verified commands. The crosswalk flag moved into `Settings`.
+- **Decisions recorded from the owner.** MCP client credentials are not under RLS; read-scoped tokens see published versions only; a credential's issuer cannot approve its own proposals.

@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import DbSession, Principal_
 from app.db.models import Spine, SpineVersion
+from app.services.directory import spine_status
 from app.services.export import national
 from app.services.identity import Principal
 from app.services.spine import authoring, review
@@ -50,6 +51,10 @@ class SpineOut(BaseModel):
     id: uuid.UUID
     title: str
     created_by: uuid.UUID
+
+
+class SpineListOut(SpineOut):
+    latest_status: str | None
 
 
 class VersionOut(BaseModel):
@@ -114,13 +119,22 @@ def create_spine(body: CreateSpineRequest, principal: Principal_, db: DbSession)
     return SpineOut(id=spine.id, title=spine.title, created_by=spine.created_by)
 
 
-@router.get("", response_model=list[SpineOut])
-def list_spines(principal: Principal_, db: DbSession) -> list[SpineOut]:
+@router.get("", response_model=list[SpineListOut])
+def list_spines(principal: Principal_, db: DbSession) -> list[SpineListOut]:
     try:
         spines = authoring.list_spines(db, principal)
     except SpineError as exc:
         _http(exc)
-    return [SpineOut(id=s.id, title=s.title, created_by=s.created_by) for s in spines]
+    statuses = spine_status.latest_statuses(db, principal, [s.id for s in spines])
+    return [
+        SpineListOut(
+            id=s.id,
+            title=s.title,
+            created_by=s.created_by,
+            latest_status=str(statuses[s.id]) if s.id in statuses else None,
+        )
+        for s in spines
+    ]
 
 
 @router.get("/{spine_id}", response_model=SpineOut)

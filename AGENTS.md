@@ -1,4 +1,4 @@
-<!-- Verified 2026-12-26 against no commit: greenfield, repository not yet created. -->
+<!-- Last verified 2026-12-29: backend and frontend commands below run locally on Windows. -->
 
 # Academian_Spine_Platform
 
@@ -25,6 +25,18 @@ Stride CRE / USMO Spine Platform: AI-assisted generation, SME review, and export
 
 ## Running and verifying
 
-- No install, run, test, or lint commands exist yet. Replace the TODO below with verified commands once the `frontend/` and `backend/` scaffolds exist.
-- TODO: install, run, test, and lint commands for `frontend/` and `backend/`.
+Backend (run from `backend/`; Windows PowerShell, Python 3.11):
+- Install: `python -m venv .venv` then `.\.venv\Scripts\python.exe -m pip install -e ".[dev]"`
+- Run API: `.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000`
+- Run worker: `.\.venv\Scripts\python.exe -m app.workers.generation_worker --tenant-slug <slug>`
+- Test: `.\.venv\Scripts\python.exe -m pytest tests -q`. Database tests skip unless `ACADEMIAN_TEST_DATABASE_URL` and `ACADEMIAN_TEST_OWNER_URL` are set.
+- Lint and types: `.\.venv\Scripts\python.exe -m ruff check app tests alembic`, `.\.venv\Scripts\python.exe -m ruff format --check app tests alembic`, `.\.venv\Scripts\python.exe -m mypy app`
+- Migrations: `.\.venv\Scripts\python.exe -m alembic upgrade head` with `MIGRATION_DATABASE_URL` set for that one command only.
+
+Frontend (run from `frontend/`):
+- Install: `npm ci`
+- Run: `npm run dev`
+- Checks: `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm test`, `npm run build`
+
+Whole stack: `docker compose up --build` from the repo root. Compose reads `backend/.env` at run time and needs `POSTGRES_PASSWORD`, `API_DATABASE_URL` and `WORKER_TENANT_SLUG` set in the shell.
 - Before the first commit, make sure `.gitignore` excludes `.env`, the SQLite database file, and `Reference Code/`.

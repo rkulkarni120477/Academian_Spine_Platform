@@ -10,6 +10,7 @@ from __future__ import annotations
 import enum
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import (
     Boolean,
@@ -22,7 +23,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -208,6 +209,8 @@ class SpineRow(Base):
     assessment_method: Mapped[str] = mapped_column(String(80), nullable=False, default="")
     # Optimistic concurrency: every write must present the revision it read.
     content_revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    # K-12 only: standard refs, USMO ID, certificates and objectives. Null for national rows.
+    k12_fields: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

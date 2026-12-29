@@ -1,9 +1,14 @@
 import { API_BASE_URL, API_PREFIX } from "@/lib/config";
 import type {
   AuditOut,
+  DirectoryUser,
+  GenerationJob,
   MeResponse,
+  ReviewQueueItem,
+  Role,
   RowOut,
   SourceOut,
+  SpineListItem,
   SpineOut,
   TokenResponse,
   ValidationOut,
@@ -157,7 +162,7 @@ export interface Auth {
 }
 
 export const spinesApi = {
-  list: (a: Auth) => apiRequest<SpineOut[]>("/spines", { ...a, token: a.token }),
+  list: (a: Auth) => apiRequest<SpineListItem[]>("/spines", a),
   get: (a: Auth, spineId: string) => apiRequest<SpineOut>(`/spines/${spineId}`, a),
   create: (a: Auth, title: string) =>
     apiRequest<SpineOut>("/spines", { method: "POST", body: { title }, ...a }),
@@ -220,6 +225,31 @@ export const spinesApi = {
       method: "POST",
       ...a,
     }),
+};
+
+export const directoryApi = {
+  users: (a: Auth, opts: { role?: Role; includeInactive?: boolean } = {}) => {
+    const params = new URLSearchParams();
+    if (opts.role) params.set("role", opts.role);
+    if (opts.includeInactive) params.set("include_inactive", "true");
+    const query = params.toString();
+    return apiRequest<DirectoryUser[]>(`/directory/users${query ? `?${query}` : ""}`, a);
+  },
+};
+
+export const reviewsApi = {
+  queue: (a: Auth) => apiRequest<ReviewQueueItem[]>("/reviews/queue", a),
+};
+
+export const generationApi = {
+  request: (a: Auth, spineId: string, librarySourceId: string) =>
+    apiRequest<GenerationJob>(`/spines/${encodeURIComponent(spineId)}/generation-jobs`, {
+      method: "POST",
+      body: { library_source_id: librarySourceId },
+      ...a,
+    }),
+  job: (a: Auth, jobId: string) =>
+    apiRequest<GenerationJob>(`/generation-jobs/${encodeURIComponent(jobId)}`, a),
 };
 
 export const libraryApi = {

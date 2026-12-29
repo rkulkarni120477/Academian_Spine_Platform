@@ -9,7 +9,7 @@ import { ExportButtons } from "@/components/ExportButtons";
 import { RequireAuth } from "@/components/RequireAuth";
 import { ValidationReport } from "@/components/ValidationReport";
 import { ErrorMessage, NotYetAvailable, StatusBadge, describeError } from "@/components/ui";
-import { spinesApi, type Auth } from "@/lib/api";
+import { directoryApi, spinesApi, type Auth } from "@/lib/api";
 import {
   canApprove,
   canAssignSme,
@@ -17,10 +17,9 @@ import {
   canRequestChanges,
   canSubmitForReview,
   canViewValidation,
+  isWriter,
 } from "@/lib/permissions";
-import type { AuditOut, ValidationOut, VersionOut } from "@/lib/types";
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import type { AuditOut, DirectoryUser, ValidationOut, VersionOut } from "@/lib/types";
 
 function ReviewDetail({ spineId, versionId }: { spineId: string; versionId: string }) {
   const { token, tenant, me } = useAuth();
@@ -35,6 +34,8 @@ function ReviewDetail({ spineId, versionId }: { spineId: string; versionId: stri
   const [busy, setBusy] = useState(false);
 
   const [smeId, setSmeId] = useState("");
+  const [smeUsers, setSmeUsers] = useState<DirectoryUser[] | null>(null);
+  const [smeLoadError, setSmeLoadError] = useState<string | null>(null);
   const [comment, setComment] = useState("");
   const [approveConfirmed, setApproveConfirmed] = useState(false);
   const [publishConfirmed, setPublishConfirmed] = useState(false);
@@ -67,6 +68,23 @@ function ReviewDetail({ spineId, versionId }: { spineId: string; versionId: stri
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
+
+  useEffect(() => {
+    // The SME picker is shown only to writers; the directory endpoint serves them alone.
+    if (!token || !tenant || !isWriter(role)) return;
+    let cancelled = false;
+    directoryApi
+      .users({ token, tenant }, { role: "SME_REVIEWER" })
+      .then((users) => {
+        if (!cancelled) setSmeUsers(users);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setSmeLoadError(describeError(err));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, tenant, role]);
 
   /** Runs one server action. The server re-checks permissions; the UI only offers it. */
   async function run(label: string, action: (a: Auth) => Promise<VersionOut>) {
@@ -127,26 +145,31 @@ function ReviewDetail({ spineId, versionId }: { spineId: string; versionId: stri
             aria-label="Assign SME reviewer"
             onSubmit={(e) => {
               e.preventDefault();
-              void run("Assign SME", (a) =>
-                spinesApi.assignSme(a, spineId, versionId, smeId.trim()),
-              );
+              void run("Assign SME", (a) => spinesApi.assignSme(a, spineId, versionId, smeId));
             }}
           >
             <h3>Assign SME reviewer</h3>
             <div className="field">
-              <label htmlFor="sme-id">SME reviewer user ID</label>
-              <input
+              <label htmlFor="sme-id">SME reviewer</label>
+              <select
                 id="sme-id"
-                type="text"
                 value={smeId}
                 onChange={(e) => setSmeId(e.target.value)}
-                aria-describedby="sme-help"
-              />
-              <span id="sme-help" className="muted">
-                Paste the reviewer&apos;s user ID (UUID). No user directory endpoint exists yet.
-              </span>
+                disabled={!smeUsers || smeUsers.length === 0}
+              >
+                <option value="">Select an SME reviewer</option>
+                {(smeUsers ?? []).map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name} ({u.email})
+                  </option>
+                ))}
+              </select>
+              {smeLoadError ? <p className="error">{smeLoadError}</p> : null}
+              {smeUsers && smeUsers.length === 0 ? (
+                <p className="muted">No active SME reviewers exist in this tenant yet.</p>
+              ) : null}
             </div>
-            <button type="submit" disabled={busy || !UUID_PATTERN.test(smeId.trim())}>
+            <button type="submit" disabled={busy || smeId === ""}>
               Assign reviewer
             </button>
           </form>

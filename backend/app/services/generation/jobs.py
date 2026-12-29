@@ -14,11 +14,16 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.db.models import AuditEvent, LibrarySource, MembershipRole
 from app.db.session import set_tenant_context
-from app.services.generation.models import GenerationJob, JobStatus
+from app.services.generation.models import (
+    CHECKPOINT_DISCARD_CODES,
+    RETRYABLE_ERROR_CODES,
+    GenerationJob,
+    JobStatus,
+)
 from app.services.identity import Principal
 from app.services.sources import library
 from app.services.spine import authoring
-from app.services.spine.authoring import InvalidInputError, NotFoundError
+from app.services.spine.authoring import ConflictError, InvalidInputError, NotFoundError
 
 
 def request_job(
@@ -69,3 +74,41 @@ def get_job(db: Session, principal: Principal, job_id: uuid.UUID) -> GenerationJ
 
 def load_source(db: Session, job: GenerationJob) -> LibrarySource | None:
     return db.scalar(select(LibrarySource).where(LibrarySource.id == job.library_source_id))
+
+
+def retry_job(db: Session, principal: Principal, job_id: uuid.UUID) -> GenerationJob:
+    """Re-queue a FAILED job for another attempt, within ``max_attempts`` and retryable codes.
+
+    The requester or an ADMIN may retry, and the caller must still be a writer of the Spine.
+    A job that is not FAILED, has a non-retryable code, or has no attempts left is refused.
+    Result versions created by earlier attempts are never touched.
+    """
+    job = get_job(db, principal, job_id)
+    spine = authoring.get_spine(db, principal, job.spine_id)
+    authoring.require_writer(principal, spine)
+    if job.status != JobStatus.FAILED:
+        raise ConflictError("only a failed job can be retried")
+    if job.error_code not in RETRYABLE_ERROR_CODES:
+        raise InvalidInputError("this failure cannot be retried")
+    if job.attempt >= job.max_attempts:
+        raise ConflictError("no attempts left for this job")
+    if job.error_code in CHECKPOINT_DISCARD_CODES:
+        job.checkpoint_json = None
+    job.status = JobStatus.QUEUED
+    job.attempt += 1
+    job.error_code = None
+    job.step = None
+    job.finished_at = None
+    db.add(
+        AuditEvent(
+            id=uuid.uuid4(),
+            tenant_id=principal.tenant.id,
+            actor_user_id=principal.user.id,
+            action="generation_retry",
+            entity_type="generation_job",
+            entity_id=job.id,
+            detail=f"attempt={job.attempt}",
+        )
+    )
+    db.commit()
+    return job

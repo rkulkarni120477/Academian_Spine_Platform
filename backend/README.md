@@ -1,6 +1,6 @@
-# Backend (Phase 3 foundation)
+# Backend
 
-FastAPI API with SQLAlchemy 2.x and Alembic on PostgreSQL. Phase 3 covers configuration, the database, the first migration, authentication, tenant isolation, and tests. Agents, Spine features, and Bedrock come in Phase 4.
+FastAPI API with SQLAlchemy 2.x and Alembic on PostgreSQL. Phase 3 covers configuration, the database, the first migration, authentication, tenant isolation, and tests. Phase 4 adds Spine features, sources and crawling, generation (LangGraph on Bedrock, with Ollama only for the admin input generator), USMO and catalog authority, MCP with human-approved writes, and K-12 generation. Migrations run `0001` through `0011`; `alembic heads` should show a single head.
 
 ## Setup
 
@@ -66,8 +66,10 @@ Without them, the integration tests are skipped.
 - **Login errors:** unknown email, wrong password, and missing membership return the same response, and timing is equalized.
 - **Rate limiting:** in-process, per tenant and email plus per client address. Counters reset on restart and are not shared across instances (ADR-007 single-instance envelope).
 
-## Not yet in this phase
+## Open items
 
 - The real user roster. Only the demo accounts from `Database/seed/` exist.
-- Spine, sources, review, export, and agent endpoints.
-- Dockerfile (Phase 6).
+- The test owner role. Migrations and database-backed tests have not been run against PostgreSQL.
+- Operator-provided USMO, catalog and K-12 taxonomy data. The CRE export returns 409 until it is loaded.
+- Live Bedrock calls are opt-in (`ACADEMIAN_LIVE_BEDROCK=1`) and have not been run.
+- The P8 crosswalk stays disabled until its data and criteria are approved.

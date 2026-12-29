@@ -65,6 +65,7 @@ def run_job(db: Session, job_id: uuid.UUID, provider: ChatProvider) -> Generatio
 
     job.status = JobStatus.RUNNING
     job.started_at = datetime.now(UTC)
+    job.step = "draft"
     db.commit()
     # Commit ends the transaction-scoped tenant setting; bind it again for the rest of the run.
     set_tenant_context(db, job.tenant_id)
@@ -76,10 +77,21 @@ def run_job(db: Session, job_id: uuid.UUID, provider: ChatProvider) -> Generatio
 
     max_rows = get_settings().generation_max_rows
     try:
-        state = run_generation(provider, source.content, max_rows=max_rows)
+        # A checkpointed reply from an earlier attempt is validated without a new model call.
+        state = run_generation(
+            provider, source.content, max_rows=max_rows, raw_output=job.checkpoint_json
+        )
     except Exception as exc:
         logger.warning("generation graph failed: %s", type(exc).__name__)
         return _fail(db, job, "generation_error")
+
+    # Checkpoint the raw reply before validation outcomes are final, so a retry can reuse it.
+    raw_reply = state.get("raw_output")
+    if raw_reply:
+        job.checkpoint_json = raw_reply
+    job.step = "persist"
+    db.commit()
+    set_tenant_context(db, job.tenant_id)
 
     rows = state.get("rows", [])
     if not rows:

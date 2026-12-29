@@ -33,6 +33,8 @@ class UsmoEntry(Base):
     usmo_id: Mapped[str] = mapped_column(String(255), nullable=False)
     title: Mapped[str] = mapped_column(Text, nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    # Operator-supplied K-12 subject code (taxonomy type K12_SUBJECT); never derived here.
+    k12_subject_code: Mapped[str | None] = mapped_column(String(120), nullable=True)
     created_by: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=False
     )

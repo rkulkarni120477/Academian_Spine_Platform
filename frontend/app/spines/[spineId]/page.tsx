@@ -9,7 +9,8 @@ import { ExportButtons } from "@/components/ExportButtons";
 import { RequireAuth } from "@/components/RequireAuth";
 import { SpineRowsEditor } from "@/components/SpineRowsEditor";
 import { ValidationReport } from "@/components/ValidationReport";
-import { ErrorMessage, NotYetAvailable, StatusBadge, describeError } from "@/components/ui";
+import { GenerationPanel } from "@/components/GenerationPanel";
+import { ErrorMessage, StatusBadge, describeError } from "@/components/ui";
 import { spinesApi, type Auth } from "@/lib/api";
 import type { RowFields } from "@/lib/contract";
 import { canCloneVersion, canEditRows, canViewValidation, isWriter } from "@/lib/permissions";
@@ -85,6 +86,11 @@ function SpineDetail({ spineId }: { spineId: string }) {
       setError(describeError(err));
     }
   }
+
+  const handleGenerationFinished = useCallback(() => {
+    setNotice("Generation finished. The new draft is listed under Versions.");
+    void loadAll();
+  }, [loadAll]);
 
   async function cloneSelected() {
     if (!auth || !selected) return;
@@ -176,10 +182,7 @@ function SpineDetail({ spineId }: { spineId: string }) {
         <ExportButtons spineId={spineId} versionId={selected.id} status={selected.status} />
       ) : null}
 
-      <NotYetAvailable
-        feature="Generate with AI"
-        reason="The backend has no generation endpoint yet (Phase 4 agents and worker)."
-      />
+      <GenerationPanel spineId={spineId} onFinished={handleGenerationFinished} />
     </>
   );
 }

@@ -8,40 +8,25 @@ import { RequireAuth } from "@/components/RequireAuth";
 import { ErrorMessage, StatusBadge, describeError } from "@/components/ui";
 import { spinesApi } from "@/lib/api";
 import { canCreateSpine } from "@/lib/permissions";
-import type { SpineOut, VersionStatus } from "@/lib/types";
-
-interface SpineSummary extends SpineOut {
-  latestStatus: VersionStatus | null;
-}
+import type { SpineListItem } from "@/lib/types";
 
 function SpineList() {
   const { token, tenant, me } = useAuth();
-  const [spines, setSpines] = useState<SpineSummary[] | null>(null);
+  const [spines, setSpines] = useState<SpineListItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!token || !tenant) return;
     let cancelled = false;
-    (async () => {
-      try {
-        const auth = { token, tenant };
-        const list = await spinesApi.list(auth);
-        // The list endpoint does not carry status, so take the newest version per spine.
-        const summaries = await Promise.all(
-          list.map(async (spine) => {
-            const versions = await spinesApi.versions(auth, spine.id);
-            const newest = versions.reduce<null | (typeof versions)[number]>(
-              (best, v) => (best === null || v.version_number > best.version_number ? v : best),
-              null,
-            );
-            return { ...spine, latestStatus: newest ? newest.status : null };
-          }),
-        );
-        if (!cancelled) setSpines(summaries);
-      } catch (err) {
+    // One request. The list endpoint carries latest_status for each spine.
+    spinesApi
+      .list({ token, tenant })
+      .then((list) => {
+        if (!cancelled) setSpines(list);
+      })
+      .catch((err: unknown) => {
         if (!cancelled) setError(describeError(err));
-      }
-    })();
+      });
     return () => {
       cancelled = true;
     };
@@ -76,7 +61,7 @@ function SpineList() {
                   <Link href={`/spines/${spine.id}`}>{spine.title}</Link>
                 </td>
                 <td>
-                  <StatusBadge status={spine.latestStatus} />
+                  <StatusBadge status={spine.latest_status} />
                 </td>
               </tr>
             ))}

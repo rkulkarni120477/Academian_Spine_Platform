@@ -21,6 +21,8 @@ dependencies = [
     "langchain-aws==1.10.4",
     "boto3==1.45.9",
     "langchain-ollama==1.2.0",
+    # Multipart form uploads for the admin input generator (FastAPI File/Form).
+    "python-multipart==0.0.20",
 ]
 
 [project.optional-dependencies]

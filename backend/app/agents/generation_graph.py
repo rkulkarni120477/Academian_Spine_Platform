@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 from typing import Any, Final, TypedDict
 
-from langgraph.graph import END, StateGraph
+from langgraph.graph import END, START, StateGraph
 
 from app.services.llm.provider import ChatProvider
 from app.services.spine.contract import (
@@ -134,6 +134,11 @@ def _as_headers(row: dict[str, str]) -> dict[str, str]:
     return {FIELD_TO_HEADER[name]: value for name, value in row.items()}
 
 
+def _entry(state: GenerationState) -> str:
+    """Start at validation when a checkpointed model reply is supplied (job retry)."""
+    return "validate" if state.get("raw_output") else "draft"
+
+
 def build_graph(provider: ChatProvider) -> Any:
     """Compile the generation graph around one provider. Pure: no database access."""
     builder: StateGraph[GenerationState, None, GenerationState, GenerationState] = StateGraph(
@@ -142,15 +147,28 @@ def build_graph(provider: ChatProvider) -> Any:
     builder.add_node("draft", _draft(provider))
     builder.add_node("validate", _validate)
     builder.add_node("check", _check)
-    builder.set_entry_point("draft")
+    builder.add_conditional_edges(START, _entry, {"draft": "draft", "validate": "validate"})
     builder.add_edge("draft", "validate")
     builder.add_edge("validate", "check")
     builder.add_edge("check", END)
     return builder.compile()
 
 
-def run_generation(provider: ChatProvider, source_text: str, *, max_rows: int) -> GenerationState:
-    """Run the graph once and return the final state (rows, dropped reasons, report)."""
+def run_generation(
+    provider: ChatProvider,
+    source_text: str,
+    *,
+    max_rows: int,
+    raw_output: str | None = None,
+) -> GenerationState:
+    """Run the graph and return the final state (rows, dropped reasons, report, raw reply).
+
+    ``raw_output`` is a checkpointed model reply from an earlier attempt. When given, the model
+    is not called again and the reply is validated as-is.
+    """
     graph = build_graph(provider)
-    result: GenerationState = graph.invoke({"source_text": source_text, "max_rows": max_rows})
+    initial: GenerationState = {"source_text": source_text, "max_rows": max_rows}
+    if raw_output:
+        initial["raw_output"] = raw_output
+    result: GenerationState = graph.invoke(initial)
     return result

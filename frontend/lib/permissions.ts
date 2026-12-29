@@ -61,3 +61,13 @@ export function canExport(status: VersionStatus): boolean {
 export function canManageLibrary(role: Role | undefined): boolean {
   return isWriter(role);
 }
+
+/** The review queue is served to SME reviewers (their assignments) and admins (all). */
+export function canViewReviewQueue(role: Role | undefined): boolean {
+  return role === "SME_REVIEWER" || role === "ADMIN";
+}
+
+/** Generation is requested by writers only; the backend re-checks the spine owner rule. */
+export function canRequestGeneration(role: Role | undefined): boolean {
+  return isWriter(role);
+}

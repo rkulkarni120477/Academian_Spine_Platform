@@ -8,6 +8,7 @@ Formula-like cells are neutralised by the builder through ``export/safety.py``.
 
 from __future__ import annotations
 
+import uuid
 from dataclasses import dataclass
 from typing import Any, Final
 
@@ -18,7 +19,13 @@ from app.db.models import Spine, SpineRow, SpineVersion, VersionStatus
 from app.db.session import set_tenant_context
 from app.export.cre.builder import XLSX_MEDIA_TYPE, build_workbook
 from app.export.cre.profile import ExportProfile, load_export_profile
-from app.export.cre.resolve import BLOCK_NO_VALUES, resolve_rows
+from app.export.cre.resolve import (
+    AlignmentInput,
+    AuthorityEntry,
+    ConceptInput,
+    ReferenceData,
+    resolve_rows,
+)
 from app.services.identity import Principal
 from app.services.spine.authoring import (
     DRAFT_READER_ROLES,
@@ -28,6 +35,9 @@ from app.services.spine.authoring import (
     require_reader,
 )
 from app.services.spine.contract import FIELD_TO_HEADER, mechanical_check
+from app.services.taxonomy.models import K12_SUBJECT
+from app.services.taxonomy.service import active_names
+from app.services.usmo.models import Alignment, CatalogItem, CatalogVersion, Concept, UsmoEntry
 
 CRE_PROFILE_ID: Final[str] = "CRE_USMO"
 CRE_PROFILE_VERSION: Final[int] = 1
@@ -49,6 +59,71 @@ class CreWorkbook:
 
 def load_profile() -> ExportProfile:
     return load_export_profile(CRE_PROFILE_ID, CRE_PROFILE_VERSION)
+
+
+def _load_concepts(
+    db: Session, tenant_id: uuid.UUID, rows: list[SpineRow]
+) -> tuple[list[ConceptInput], ReferenceData]:
+    """Read persisted concepts, USMO entries, alignments and reference lookups for one version."""
+    position = {row.id: row.position for row in rows}
+    row_values = {row.id: {n: getattr(row, n) for n in FIELD_TO_HEADER} for row in rows}
+    concepts = list(
+        db.scalars(
+            select(Concept).where(
+                Concept.spine_row_id.in_(list(position)), Concept.tenant_id == tenant_id
+            )
+        ).all()
+    )
+    concepts = [c for c in concepts if c.spine_row_id in position]
+    concepts.sort(key=lambda c: (position[c.spine_row_id or uuid.UUID(int=0)], c.origin, str(c.id)))
+    entry_ids = {c.usmo_entry_id for c in concepts if c.usmo_entry_id is not None}
+    entries = {
+        e.id: e
+        for e in db.scalars(
+            select(UsmoEntry).where(UsmoEntry.id.in_(entry_ids or [uuid.UUID(int=0)]))
+        ).all()
+    }
+    alignments: dict[uuid.UUID, list[AlignmentInput]] = {}
+    for alignment, item, cversion in db.execute(
+        select(Alignment, CatalogItem, CatalogVersion)
+        .join(CatalogItem, CatalogItem.id == Alignment.catalog_item_id)
+        .join(CatalogVersion, CatalogVersion.id == CatalogItem.catalog_version_id)
+        .where(Alignment.concept_id.in_([c.id for c in concepts] or [uuid.UUID(int=0)]))
+        .order_by(CatalogVersion.catalog_key, CatalogItem.external_id)
+    ).all():
+        alignments.setdefault(alignment.concept_id, []).append(
+            AlignmentInput(
+                status=alignment.status,
+                catalog_key=cversion.catalog_key,
+                catalog_version_status=cversion.status,
+                external_id=item.external_id,
+                title=item.title,
+                uri=item.uri,
+            )
+        )
+    inputs = []
+    for concept in concepts:
+        entry = entries.get(concept.usmo_entry_id) if concept.usmo_entry_id else None
+        inputs.append(
+            ConceptInput(
+                concept_id=concept.id,
+                status=concept.status,
+                spine_row=row_values[concept.spine_row_id or uuid.UUID(int=0)],
+                usmo=AuthorityEntry(entry.usmo_id, entry.title, entry.k12_subject_code)
+                if entry
+                else None,
+                alignments=tuple(alignments.get(concept.id, ())),
+            )
+        )
+    active_keys = frozenset(
+        db.scalars(
+            select(CatalogVersion.catalog_key).where(CatalogVersion.status == "ACTIVE")
+        ).all()
+    )
+    reference = ReferenceData(
+        subject_names=active_names(db, tenant_id, K12_SUBJECT), active_catalog_keys=active_keys
+    )
+    return inputs, reference
 
 
 def build_cre_workbook(
@@ -76,11 +151,12 @@ def build_cre_workbook(
         raise ConflictError("mechanical validation must pass before export")
 
     profile = load_profile()
-    resolution = resolve_rows(profile, dicts, [row.id for row in stored])
-    if any(b["code"] == BLOCK_NO_VALUES for b in resolution.blocking):
-        raise ConflictError("no CRE authority data is available for this version")
+    concepts, reference = _load_concepts(db, principal.tenant.id, list(stored))
+    resolution = resolve_rows(profile, concepts, reference)
     if resolution.blocking:
-        raise ConflictError("a resolved value cannot be exported")
+        # Fixed condition codes only; the messages and values stay out of the response.
+        codes = sorted({b["code"] for b in resolution.blocking})
+        raise ConflictError(f"CRE export is blocked: {', '.join(codes)}")
     built = build_workbook(profile, resolution.rows)
     return CreWorkbook(
         content=built.content,

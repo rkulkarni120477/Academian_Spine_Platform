@@ -32,6 +32,11 @@ export interface SpineOut {
   created_by: string;
 }
 
+/** Row of GET /spines. Only this list endpoint carries latest_status. */
+export interface SpineListItem extends SpineOut {
+  latest_status: VersionStatus | null;
+}
+
 export interface VersionOut {
   id: string;
   spine_id: string;
@@ -69,4 +74,33 @@ export interface SourceOut {
   source_url: string | null;
   content_sha256: string;
   created_by: string;
+}
+
+export interface DirectoryUser {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  is_active: boolean;
+}
+
+export interface ReviewQueueItem {
+  version_id: string;
+  spine_id: string;
+  spine_title: string;
+  version_number: number;
+  status: VersionStatus;
+  assigned_sme_id: string | null;
+  submitted_at: string | null;
+}
+
+export type GenerationJobStatus = "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED";
+
+export interface GenerationJob {
+  id: string;
+  spine_id: string;
+  library_source_id: string;
+  status: GenerationJobStatus;
+  result_version_id: string | null;
+  error_code: string | null;
 }
