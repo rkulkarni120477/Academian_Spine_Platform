@@ -18,7 +18,7 @@ gated. Phase E requires explicit go-ahead.
   Unresolved conflicts must be raised rather than chosen silently.
 - Architecture and ADR edits are proposals only unless separately authorized.
 - Reference behavior is the functional parity oracle. Record differences in the
-  [decisions log](../spine-platform/docs/DECISIONS-LOG.md).
+  [decisions log](DECISIONS-LOG.md).
 - No commit, push, deployment or AWS resource creation without separate approval.
 - Credentials belong in runtime secret handling and Secrets Manager references,
   never source code, images or configuration values. Local Compose uses a runtime
@@ -101,7 +101,7 @@ Database-backed export eligibility/resolution, ownership authorization, runtime
 responses and MCP tools still need later-phase coverage. Tests never refresh the
 goldens automatically.
 
-[Phase A report and file list](../spine-platform/docs/PHASE-A-REPORT.md)
+[Phase A report and file list](PHASE-A-REPORT.md)
 
 ## Phase B — Repository and infrastructure skeleton
 
@@ -143,8 +143,8 @@ goldens automatically.
 - Region/AZ inputs, certificates, log KMS key, bucket ARN and regional S3 prefix
   list require operational validation before deployment.
 
-[Phase B report and file list](../spine-platform/docs/PHASE-B-REPORT.md) ·
-[Network details](../spine-platform/infra/README.md)
+[Phase B report and file list](PHASE-B-REPORT.md) ·
+[Network details](../infra/README.md)
 
 ## Phase C — Data model and tenancy
 
@@ -197,8 +197,8 @@ goldens automatically.
 - Legacy S3 keys are preserved; tenant-prefix object migration/access checks remain
   E/I. No business API or MCP routes were enabled in C.
 
-[Phase C report and file list](../spine-platform/docs/PHASE-C-REPORT.md) ·
-[Data model and migration runbook](../spine-platform/docs/DATA-MODEL.md)
+[Phase C report and file list](PHASE-C-REPORT.md) ·
+[Data model and migration runbook](DATA-MODEL.md)
 
 ## Phase D — Identity and access
 
@@ -237,7 +237,7 @@ Design reviewed API egress for Cognito JWKS retrieval without default outbound a
   text. API-only narrow functions retain tenant/actor checks; runtime user-column
   privileges and released Phase C migrations remain unchanged.
 - Added a dry-run-first, migrator-only operator subject-binding tool and
-  [Cognito migration plan](../spine-platform/docs/COGNITO-MIGRATION-PLAN.md).
+  [Cognito migration plan](COGNITO-MIGRATION-PLAN.md).
   Only synthetic identities were used; no real account migration occurred.
 - **186 cumulative Python tests passed in 551.89 seconds**, zero skips; two test
   dependency deprecation warnings. This adds 93 Phase D tests to C's 93 tests.
@@ -251,8 +251,8 @@ Design reviewed API egress for Cognito JWKS retrieval without default outbound a
   egress are documented deployment gates; Phase B's API egress remains closed.
   No AWS resources, user invitations, commits or pushes were performed.
 
-Details: [Phase D report](../spine-platform/docs/PHASE-D-REPORT.md) and
-[identity design/runbook](../spine-platform/docs/IDENTITY-AND-ACCESS.md).
+Details: [Phase D report](PHASE-D-REPORT.md) and
+[identity design/runbook](IDENTITY-AND-ACCESS.md).
 
 ## Phase E — Application and worker split
 
@@ -402,4 +402,4 @@ The transformation is complete only when:
 No reference code or existing database has been modified by A–D. No commit, push,
 deployment or AWS resource creation has occurred. Detailed current decisions and
 proposed architecture/ADR updates remain in the
-[decisions log](../spine-platform/docs/DECISIONS-LOG.md).
+[decisions log](DECISIONS-LOG.md).

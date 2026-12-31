@@ -650,3 +650,29 @@ Reference: `app/services/taxonomy/{service,models}.py`, `POST /api/v1/usmo/taxon
 - **Export tests fixed.** The seed for published rows runs under `SET LOCAL session_replication_role = replica` (superuser setup only), because the production trigger forbids rows in a PUBLISHED version. The CRE test now seeds one approved concept, an active `IND_AWS` catalogue item, an approved alignment, and a `K12_SUBJECT` taxonomy node. Its row-count assertion changed from `0` to `1`: the old value held only because nothing was seeded. The national export tests (`csv`, `xlsx`, viewer and draft gates) pass with the real data path.
 - **Tests added.** `tests/test_k12_api.py` (4 pass): creator queues and reads; viewer refused (403); other tenant refused (404) on queue and read; unknown body fields refused (422).
 - **Open question (apply step).** Unchanged from slice 15: approved enrichment is not yet written to `spine_rows`.
+
+## Phase E slice 17: decisions, approved enrichment apply, invariant tests, cleanup
+
+- **Decision: K-12 ownership.** A CREATOR must own the spine to request K-12 generation. This matches the owner-only writer check. It is the user's decision, and it differs from concept proposals, where the user chose no owner restriction.
+- **Decision: enrichment apply.** The applicable roles write approved changes. Approved enrichment is applied only through `POST /api/v1/approvals/{proposal_id}/apply` (`approvals.decide`; CREATOR for owned spines, ADMIN for all). The apply goes through the human approver engine, via `governance.commit_approved`, which checks approval, exact change, content revision and one-time execution.
+- **Database guard.** Migration 0021 (`enrichment_apply.sql`) grants the human approver role UPDATE on the two reference columns only. Migration 0022 (`enrichment_apply_guard.sql`) replaces the guard function. Rules:
+  - An ordinary edit that leaves the reference columns alone is unchanged. The authoring path keeps its behaviour.
+  - A human session may not change a reference column outside an approved apply.
+  - During an approved apply, only the two reference columns may change, and only for the row named by an approved `UPDATE_ROWS` proposal on the same version.
+  - Approved and published versions stay immutable through `protect_version_content()`.
+  - The worker and API roles have no UPDATE grant for the reference columns through this path.
+- **Deviation: revision.** The apply does not bump `content_revision`. Several enrichment proposals from one job share the same expected revision, so bumping it on the first apply would make the rest stale. Fix this if the user wants a revision bump per apply.
+- **Earlier defect, fixed.** The first version of the guard rejected every `spine_rows` update from the API role, which broke authoring edits. Migration 0022 fixes it. The guard trigger is named `zz_enrichment_apply_guard` so it runs after `immutable_rows`, which means approved versions report the immutability error.
+- **Invariant tests.** `tests/test_invariants.py`:
+  - INV-1: a query with no tenant filter returns only the caller's rows (RLS).
+  - INV-2: the national header is 14 columns; the CRE profile declares 233. Byte-level comparison is `test_cre_export_parity.py`.
+  - INV-3 and INV-6: the worker and API roles cannot insert an approval. The full flow is in `test_enrichment.py` and `test_enrichment_apply.py`.
+  - INV-4: an approved version's rows cannot be changed.
+  - INV-5: every `/api/` route declares a capability. The one exception is the local login route, which has no session before it.
+  - INV-7: a secret scan of all non-ignored repo files finds no AWS keys, secrets, bearer tokens or private keys.
+  - INV-8: no replica, Multi-AZ or failover settings in the infra folder. The network template check is `infra/tests/test_network.py`.
+  - INV-9: the capability map uses only CREATOR, SME_REVIEWER, ADMIN and VIEWER.
+- **Export test expectation.** The CRE test expects `X-CRE-Row-Count: 1` (was `0`). The seed now has one approved concept, which is the correct count.
+- **Cleanup.** Existing Application was deleted at the user's request. It was gitignored and untracked, and no target code or parity tooling read from it. This is permanent. Reference Code is kept: it is the parity oracle source, and `parity/oracle.py` and `parity/refresh_goldens.py` read from it.
+- **Process.** PID 17636 (`ruff.exe`, started 09:46) held a file in Existing Application. It was stopped at the user's request before the folder was deleted.
+- **Local database.** Migrated to `0022_enrichment_apply_guard`. The seed accounts are unchanged.

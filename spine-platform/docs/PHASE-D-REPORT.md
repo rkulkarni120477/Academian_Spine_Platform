@@ -109,7 +109,7 @@ and removed only that cluster's directory. Existing databases were untouched.
 See [identity design](IDENTITY-AND-ACCESS.md),
 [Cognito migration plan](COGNITO-MIGRATION-PLAN.md),
 [decision log](DECISIONS-LOG.md) and the consolidated
-[Phases.md](../../docs/Phases.md).
+[Phases.md](Phases.md).
 
 No code-blocking questions remain. Real onboarding and deployment need their
 separate configuration, roster and authorization gates. Wait for explicit

@@ -134,7 +134,7 @@ def test_direct_reference_write_without_an_approved_proposal_is_refused(world): 
                 sa.text("UPDATE spine_rows SET exam_objective_id = 'X' WHERE id = :id"),
                 {"id": ROW_2},
             )
-    assert "No approved proposal" in str(raised.value)
+    assert "change only through an approved proposal" in str(raised.value)
 
 
 def test_approved_proposal_cannot_change_fields_other_than_reference_fields(world):  # noqa: F811

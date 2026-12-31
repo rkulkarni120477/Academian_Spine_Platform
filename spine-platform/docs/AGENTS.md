@@ -2,7 +2,7 @@
 
 # Academian_Spine_Platform
 
-Stride CRE / USMO Spine Platform: AI-assisted generation, SME review, and export of CTE Spines and CRE/USMO workbooks. Three layers: `spine-platform/frontend/` (React + Next.js, static export), `spine-platform/backend/` (Python FastAPI API and worker; agent frameworks LangChain and LangGraph; Amazon Bedrock as the AI provider), and PostgreSQL for the database (RDS in AWS; PostgreSQL 17 locally through Compose). Product requirements and invariants: `docs/Spine-Platform-PRD.md`.
+Stride CRE / USMO Spine Platform: AI-assisted generation, SME review, and export of CTE Spines and CRE/USMO workbooks. Three layers: `spine-platform/frontend/` (React + Next.js, static export), `spine-platform/backend/` (Python FastAPI API and worker; agent frameworks LangChain and LangGraph; Amazon Bedrock as the AI provider), and PostgreSQL for the database (RDS in AWS; PostgreSQL 17 locally through Compose). Product requirements and invariants: `Spine-Platform-PRD.md`.
 
 ## Policy
 
@@ -17,14 +17,13 @@ Stride CRE / USMO Spine Platform: AI-assisted generation, SME review, and export
 
 ## Where things are
 
-- Product requirements, workflows, status lifecycle, and invariants: `docs/Spine-Platform-PRD.md`.
+- Product requirements, workflows, status lifecycle, and invariants: `Spine-Platform-PRD.md`.
 - Frontend (React + Next.js): `spine-platform/frontend/`.
 - Backend (FastAPI API, worker, agent logic): `spine-platform/backend/`, Python package `src/spine_platform/`, migrations in `alembic/`.
 - Compose, the network template and deployment notes: `spine-platform/docker-compose.yml`, `spine-platform/infra/`.
-- Architecture and stack trade-offs: consult `docs/architecture/`. Record each decision in `docs/adr/`.
-- Phase reports and deviations: `spine-platform/docs/` (`DECISIONS-LOG.md`, `PHASE-*-REPORT.md`).
+- Architecture and stack trade-offs: consult `architecture/`. Record each decision in `adr/`.
+- Phase reports and deviations: this folder (`DECISIONS-LOG.md`, `PHASE-*-REPORT.md`).
 - Local environment variables: `spine-platform/backend/.env` (not committed). Variable names are in `spine-platform/backend/.env.example`.
-- `Existing Application/` (repo root) holds the pre-transformation backend, frontend and Database folders. It is gitignored and is not a target for new work.
 
 ## Running and verifying
 
