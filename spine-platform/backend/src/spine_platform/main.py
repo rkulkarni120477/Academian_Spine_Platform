@@ -47,6 +47,7 @@ from spine_platform.spines import transitions as spine_transitions
 from spine_platform.spines.core import CoreActor, CoreError
 from spine_platform.spines.export_service import Actor as SpineActor
 from spine_platform.spines.export_service import ExportError, export_national_csv
+from spine_platform.taxonomy import service as spine_taxonomy
 from spine_platform.usmo import concepts as spine_concepts
 from spine_platform.usmo import registry as spine_usmo
 
@@ -670,6 +671,37 @@ def decide_alignment_route(request: Request, alignment_id: uuid.UUID, body: Conc
     return JSONResponse(jsonable_encoder(decided))
 
 
+class TaxonomyImportBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    taxonomy_type: str = Field(min_length=1, max_length=60)
+    format: Literal["csv", "jsonl"]
+    content: str = Field(min_length=1, max_length=1_048_576)
+
+
+@protected("admin.usmo_registry.manage")
+def import_taxonomy_route(request: Request, body: TaxonomyImportBody):
+    engine = auth_service(request).engine
+    created = _core_call(
+        spine_taxonomy.import_nodes,
+        engine,
+        _core_actor(request),
+        body.taxonomy_type,
+        body.format,
+        body.content,
+    )
+    return JSONResponse(jsonable_encoder(created), status_code=201)
+
+
+@protected("usmo_registry.read")
+def list_taxonomy_route(request: Request, taxonomy_type: str | None = None):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(
+            _core_call(spine_taxonomy.list_nodes, engine, _core_actor(request), taxonomy_type)
+        )
+    )
+
+
 @protected("reviews.list_assigned")
 def review_queue_route(request: Request):
     engine = auth_service(request).engine
@@ -1065,6 +1097,10 @@ def create_app(*, service=None) -> FastAPI:
     application.add_api_route(
         "/api/v1/usmo/alignments/{alignment_id}/decision", decide_alignment_route, methods=["POST"]
     )
+    application.add_api_route(
+        "/api/v1/usmo/taxonomy/import", import_taxonomy_route, methods=["POST"], status_code=201
+    )
+    application.add_api_route("/api/v1/usmo/taxonomy/nodes", list_taxonomy_route, methods=["GET"])
     application.add_api_route("/api/v1/reviews/queue", review_queue_route, methods=["GET"])
     application.add_api_route("/api/v1/directory/users", directory_users_route, methods=["GET"])
     application.add_api_route("/api/v1/approvals", list_approvals_route, methods=["GET"])

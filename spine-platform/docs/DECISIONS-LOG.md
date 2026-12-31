@@ -591,3 +591,29 @@ Reference: `app/services/usmo/{registry,concepts}.py`, `app/services/catalog/par
 - **Tests.** `backend/tests/test_usmo_api.py`: 9 pass. They cover admin-only import, duplicate and format refusals, reads by role, proposal and decision roles, the one-time human decision with no change after it, cross-tenant 404 for proposals and decisions, and API-role immutability. `test_identity_tokens.py` also passes with the two new codes, as do `test_schema_guards.py`, `test_spine_transitions.py` and `test_crawl_evidence_api.py` (87 tests in that run).
 
 - **Concept ownership (decided).** A CREATOR may propose concepts on any spine row in their tenant, not only spines they own. The user confirmed this matches the reference. The open question above is closed.
+
+## Phase E slice 13: catalogues and alignments
+
+Reference: `app/services/catalog/service.py`, `app/services/usmo/concepts.py` (alignments), `app/api/routes/catalogs.py`. Reference model, as chosen for USMO and the library.
+
+- **Legacy catalogue tables left in place.** The baseline's global `catalogs`, `catalog_versions`, `catalog_items`, and the other legacy catalogue tables are untouched (user decision: do not replace legacy tables; create new ones). Migration 0016 creates new tenant-scoped tables with new names: `tenant_catalog_versions`, `tenant_catalog_items`, and `alignments`. The reference-model names are not used because the legacy names are taken.
+- **New tables.** `tenant_catalog_versions` (DRAFT then ACTIVE, once; only status and activated_at may change), `tenant_catalog_items` (immutable; `uri` must be http or https), and `alignments` (PROPOSED then human-decided, with the same trigger pattern as concepts). All are tenant-scoped with RLS and composite foreign keys.
+- **Routes.** `GET /api/v1/catalogs/versions` (`catalogs.read`), `POST /api/v1/catalogs/versions/import` (`admin.catalogs.manage`, ADMIN, 201), `POST /api/v1/catalogs/versions/{id}/activate` (`admin.catalogs.activate`, ADMIN), `POST /api/v1/usmo/alignments` (`usmo.alignment_propose`: CREATOR, ADMIN, 201), `POST /api/v1/usmo/alignments/{id}/decision` (`usmo.alignment_decide`: SME_REVIEWER, ADMIN, human engine).
+- **Deviation: `catalogs.read` widened.** The golden allows ADMIN only, but the reference route lets any member read. CREATOR and SME_REVIEWER now read so they can find items to align. VIEWER is still refused. This is recorded in the parity test's target-only set.
+- **Deviation: new capabilities.** `usmo.alignment_propose` and `usmo.alignment_decide` are new, and are listed as target-only in the parity test.
+- **Parser fix.** The USMO parser port now rejects non-http(s) `uri` values, as the reference does. It had been dropped in the first port.
+- **Deferred.** The reference's K-12 taxonomy and the remaining catalogue import paths are not in this slice.
+- **Tests.** `backend/tests/test_catalogues_api.py`: 6 pass. The local database was rebuilt from migrations to remove the earlier drop; local seed passwords were kept. They cover ADMIN-only import, bad files, reads by role, one activation by an ADMIN, cross-tenant 404, API-role immutability, and alignment proposal and decision rules. `test_identity_tokens.py` passes with the new capability set.
+
+## Phase E slice 14: K-12 taxonomy
+
+Reference: `app/services/taxonomy/{service,models}.py`, `POST /api/v1/usmo/taxonomy/import`. The K-12 spine generation (`app/services/k12/`, `app/api/routes/k12.py`) is not in this slice. It calls the LLM provider, which is still unconfigured.
+
+- **Table (migration 0017, `db/taxonomy.sql`).** `tenant_taxonomy_nodes` is tenant-scoped, unique on `(tenant_id, taxonomy_type, code)`, and immutable. The legacy global `taxonomy` table is left untouched, as decided.
+- **Routes.** `POST /api/v1/usmo/taxonomy/import` (`admin.usmo_registry.manage`, ADMIN only, 201), as in the reference. `GET /api/v1/usmo/taxonomy/nodes?taxonomy_type=` (`usmo_registry.read`) is an addition: the reference reads the K-12 subject list through another path, and the target needs one to read it.
+- **Import rules.** Codes come from the file and are never minted. A duplicate code within one type is refused. An `is_active` value of false, 0, no or n creates an inactive node, as in the reference.
+- **Helper.** `active_names(session, taxonomy_type)` returns active code to name inside the caller's tenant session. The K-12 generation step will use it.
+- **Not in this slice.** Editing or deactivating nodes after import. The target's capability list includes lifecycle management, so this needs a design step.
+- **Tests.** `backend/tests/test_taxonomy_api.py`: 8 pass (with the schema guards, 14 in total). They cover ADMIN-only import, bad type and file refusals, duplicates, the inactive flag, reads by role, cross-tenant isolation, the tenant-scoped helper, and API-role immutability.
+
+**Open question (for the user).** Migration 0008 (library sources) dropped the legacy library tables when they were empty, which goes against "do not replace legacy tables". Should it be reverted, with the legacy library tables restored and the new library tables given new names?

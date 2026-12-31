@@ -4,20 +4,7 @@
 -- activated once by an ADMIN; catalogue items and alignments follow the same rules as
 -- USMO entries and concepts.
 
-DO $$
-BEGIN
-  IF (SELECT count(*) FROM catalog_versions) + (SELECT count(*) FROM catalog_items)
-     + (SELECT count(*) FROM concept_alignments) + (SELECT count(*) FROM catalogs)
-     + (SELECT count(*) FROM catalog_import_jobs) + (SELECT count(*) FROM catalog_import_issues)
-     + (SELECT count(*) FROM catalog_source_artifacts) > 0 THEN
-    RAISE EXCEPTION 'legacy catalogue tables contain rows; a reviewed migration plan is required';
-  END IF;
-END $$;
-
-DROP TABLE concept_alignments, catalog_import_issues, catalog_import_jobs,
-  catalog_source_artifacts, catalog_items, catalog_versions, catalogs;
-
-CREATE TABLE catalog_versions (
+CREATE TABLE tenant_catalog_versions (
   id uuid PRIMARY KEY,
   tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE RESTRICT,
   catalog_key varchar(120) NOT NULL,
@@ -35,7 +22,7 @@ CREATE TABLE catalog_versions (
     REFERENCES tenant_memberships (tenant_id, user_id) ON DELETE RESTRICT
 );
 
-CREATE TABLE catalog_items (
+CREATE TABLE tenant_catalog_items (
   id uuid PRIMARY KEY,
   tenant_id uuid NOT NULL REFERENCES tenants(id) ON DELETE RESTRICT,
   catalog_version_id uuid NOT NULL,
@@ -47,7 +34,7 @@ CREATE TABLE catalog_items (
   CONSTRAINT ck_catalog_items_external CHECK (char_length(btrim(external_id)) BETWEEN 1 AND 255),
   CONSTRAINT ck_catalog_items_uri CHECK (uri IS NULL OR uri ~* '^https?://'),
   CONSTRAINT fk_catalog_items_version FOREIGN KEY (tenant_id, catalog_version_id)
-    REFERENCES catalog_versions (tenant_id, id) ON DELETE RESTRICT
+    REFERENCES tenant_catalog_versions (tenant_id, id) ON DELETE RESTRICT
 );
 
 CREATE TABLE alignments (
@@ -73,7 +60,7 @@ CREATE TABLE alignments (
   CONSTRAINT fk_alignments_concept FOREIGN KEY (tenant_id, concept_id)
     REFERENCES concepts (tenant_id, id) ON DELETE RESTRICT,
   CONSTRAINT fk_alignments_item FOREIGN KEY (tenant_id, catalog_item_id)
-    REFERENCES catalog_items (tenant_id, id) ON DELETE RESTRICT,
+    REFERENCES tenant_catalog_items (tenant_id, id) ON DELETE RESTRICT,
   CONSTRAINT fk_alignments_created_by FOREIGN KEY (tenant_id, created_by)
     REFERENCES tenant_memberships (tenant_id, user_id) ON DELETE RESTRICT,
   CONSTRAINT fk_alignments_decided_by FOREIGN KEY (tenant_id, decided_by)
@@ -95,11 +82,11 @@ BEGIN
   NEW.activated_at := now();
   RETURN NEW;
 END $$;
-CREATE TRIGGER catalog_version_activation BEFORE UPDATE ON catalog_versions
+CREATE TRIGGER catalog_version_activation BEFORE UPDATE ON tenant_catalog_versions
   FOR EACH ROW EXECUTE FUNCTION validate_catalog_version_update();
-CREATE TRIGGER immutable_catalog_version_delete BEFORE DELETE ON catalog_versions
+CREATE TRIGGER immutable_catalog_version_delete BEFORE DELETE ON tenant_catalog_versions
   FOR EACH ROW EXECUTE FUNCTION reject_historical_mutation();
-CREATE TRIGGER immutable_catalog_item BEFORE UPDATE OR DELETE ON catalog_items
+CREATE TRIGGER immutable_catalog_item BEFORE UPDATE OR DELETE ON tenant_catalog_items
   FOR EACH ROW EXECUTE FUNCTION reject_historical_mutation();
 
 CREATE FUNCTION validate_alignment_insert() RETURNS trigger LANGUAGE plpgsql
@@ -144,23 +131,23 @@ CREATE TRIGGER alignment_decision_checks BEFORE UPDATE ON alignments
 CREATE TRIGGER immutable_alignment_delete BEFORE DELETE ON alignments
   FOR EACH ROW EXECUTE FUNCTION reject_historical_mutation();
 
-ALTER TABLE catalog_versions ENABLE ROW LEVEL SECURITY;
-ALTER TABLE catalog_versions FORCE ROW LEVEL SECURITY;
-CREATE POLICY tenant_isolation ON catalog_versions FOR ALL TO PUBLIC
+ALTER TABLE tenant_catalog_versions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tenant_catalog_versions FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON tenant_catalog_versions FOR ALL TO PUBLIC
   USING (tenant_id = current_tenant_id()) WITH CHECK (tenant_id = current_tenant_id());
-ALTER TABLE catalog_items ENABLE ROW LEVEL SECURITY;
-ALTER TABLE catalog_items FORCE ROW LEVEL SECURITY;
-CREATE POLICY tenant_isolation ON catalog_items FOR ALL TO PUBLIC
+ALTER TABLE tenant_catalog_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tenant_catalog_items FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON tenant_catalog_items FOR ALL TO PUBLIC
   USING (tenant_id = current_tenant_id()) WITH CHECK (tenant_id = current_tenant_id());
 ALTER TABLE alignments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE alignments FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON alignments FOR ALL TO PUBLIC
   USING (tenant_id = current_tenant_id()) WITH CHECK (tenant_id = current_tenant_id());
 
-GRANT SELECT, INSERT ON catalog_versions TO spine_api;
-GRANT UPDATE (status, activated_at) ON catalog_versions TO spine_api;
-GRANT SELECT, INSERT ON catalog_items TO spine_api;
+GRANT SELECT, INSERT ON tenant_catalog_versions TO spine_api;
+GRANT UPDATE (status, activated_at) ON tenant_catalog_versions TO spine_api;
+GRANT SELECT, INSERT ON tenant_catalog_items TO spine_api;
 GRANT SELECT, INSERT ON alignments TO spine_api;
-GRANT SELECT ON catalog_versions, catalog_items TO spine_human_approver;
+GRANT SELECT ON tenant_catalog_versions, tenant_catalog_items TO spine_human_approver;
 GRANT SELECT, UPDATE (status, decided_by, decided_at) ON alignments TO spine_human_approver;
 GRANT SELECT ON alignments TO spine_human_approver;

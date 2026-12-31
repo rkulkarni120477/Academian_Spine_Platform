@@ -60,7 +60,8 @@ def import_version(
     with _session(engine, actor) as session, session.begin():
         taken = session.execute(
             sa.text(
-                "SELECT 1 FROM catalog_versions WHERE catalog_key = :key AND version_label = :label"
+                "SELECT 1 FROM tenant_catalog_versions "
+                "WHERE catalog_key = :key AND version_label = :label"
             ),
             {"key": catalog_key, "label": label},
         ).scalar()
@@ -68,7 +69,8 @@ def import_version(
             raise CoreError(422, "INVALID_INPUT", "this catalog version label already exists")
         session.execute(
             sa.text(
-                "INSERT INTO catalog_versions (id, tenant_id, catalog_key, version_label, status, "
+                "INSERT INTO tenant_catalog_versions (id, tenant_id, catalog_key, version_label, "
+                "status, "
                 "created_by) VALUES (:id, :tenant, :key, :label, 'DRAFT', :user)"
             ),
             {
@@ -82,7 +84,8 @@ def import_version(
         for record in records:
             session.execute(
                 sa.text(
-                    "INSERT INTO catalog_items (id, tenant_id, catalog_version_id, external_id, "
+                    "INSERT INTO tenant_catalog_items (id, tenant_id, catalog_version_id, "
+                    "external_id, "
                     "title, uri) VALUES (:id, :tenant, :version, :external, :title, :uri)"
                 ),
                 {
@@ -110,7 +113,7 @@ def import_version(
         )
         row = (
             session.execute(
-                sa.text(f"SELECT {_VERSION_COLUMNS} FROM catalog_versions WHERE id = :id"),
+                sa.text(f"SELECT {_VERSION_COLUMNS} FROM tenant_catalog_versions WHERE id = :id"),
                 {"id": version_id},
             )
             .mappings()
@@ -123,7 +126,9 @@ def activate_version(engine: Engine, actor: CoreActor, version_id: uuid.UUID) ->
     _require_admin(actor)
     with _session(engine, actor) as session, session.begin():
         current = session.execute(
-            sa.text("SELECT status FROM catalog_versions WHERE id = :id AND tenant_id = :tenant"),
+            sa.text(
+                "SELECT status FROM tenant_catalog_versions WHERE id = :id AND tenant_id = :tenant"
+            ),
             {"id": version_id, "tenant": actor.tenant_id},
         ).scalar()
         if current is None:
@@ -132,14 +137,14 @@ def activate_version(engine: Engine, actor: CoreActor, version_id: uuid.UUID) ->
             raise CoreError(422, "INVALID_INPUT", "only a DRAFT catalog version can be activated")
         session.execute(
             sa.text(
-                "UPDATE catalog_versions SET status = 'ACTIVE' "
+                "UPDATE tenant_catalog_versions SET status = 'ACTIVE' "
                 "WHERE id = :id AND tenant_id = :tenant"
             ),
             {"id": version_id, "tenant": actor.tenant_id},
         )
         row = (
             session.execute(
-                sa.text(f"SELECT {_VERSION_COLUMNS} FROM catalog_versions WHERE id = :id"),
+                sa.text(f"SELECT {_VERSION_COLUMNS} FROM tenant_catalog_versions WHERE id = :id"),
                 {"id": version_id},
             )
             .mappings()
@@ -154,7 +159,8 @@ def list_versions(engine: Engine, actor: CoreActor) -> list[dict[str, Any]]:
     with _session(engine, actor) as session, session.begin():
         rows = session.execute(
             sa.text(
-                f"SELECT {_VERSION_COLUMNS} FROM catalog_versions ORDER BY catalog_key, created_at"
+                f"SELECT {_VERSION_COLUMNS} FROM tenant_catalog_versions "
+                "ORDER BY catalog_key, created_at"
             )
         ).mappings()
         return [dict(row) for row in rows]

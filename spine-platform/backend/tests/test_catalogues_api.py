@@ -1,9 +1,9 @@
-import uuid
-
 """Catalogue versions, items, activation and concept alignments (Phase E, reference model).
 
 Real PostgreSQL on a disposable cluster. The decision route runs on the human-approver role.
 """
+
+import uuid
 
 import pytest
 import sqlalchemy as sa
@@ -69,7 +69,8 @@ def _item_id(database, external_id):
     with database.begin() as c:
         return str(
             c.execute(
-                sa.text("SELECT id FROM catalog_items WHERE external_id = :e"), {"e": external_id}
+                sa.text("SELECT id FROM tenant_catalog_items WHERE external_id = :e"),
+                {"e": external_id},
             ).scalar_one()
         )
 
@@ -148,10 +149,10 @@ def test_api_role_cannot_change_items_or_version_labels(api, database):  # noqa:
     api_engine = runtime(database, "test_api")
     try:
         for statement in [
-            "UPDATE catalog_items SET title = 'changed'",
-            "DELETE FROM catalog_items",
-            "UPDATE catalog_versions SET version_label = 'changed'",
-            "DELETE FROM catalog_versions",
+            "UPDATE tenant_catalog_items SET title = 'changed'",
+            "DELETE FROM tenant_catalog_items",
+            "UPDATE tenant_catalog_versions SET version_label = 'changed'",
+            "DELETE FROM tenant_catalog_versions",
         ]:
             with pytest.raises(sa.exc.DBAPIError):
                 with api_engine.begin() as c:

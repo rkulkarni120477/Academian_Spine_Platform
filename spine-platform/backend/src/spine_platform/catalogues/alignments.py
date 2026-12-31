@@ -52,7 +52,9 @@ def propose_alignment(
             raise CoreError(404, "NOT_FOUND", "concept not found")
         if (
             session.execute(
-                sa.text("SELECT 1 FROM catalog_items WHERE id = :id AND tenant_id = :tenant"),
+                sa.text(
+                    "SELECT 1 FROM tenant_catalog_items WHERE id = :id AND tenant_id = :tenant"
+                ),
                 {"id": catalog_item_id, "tenant": actor.tenant_id},
             ).scalar()
             is None
