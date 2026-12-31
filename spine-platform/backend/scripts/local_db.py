@@ -5,7 +5,7 @@ generated role passwords. The cluster listens on 127.0.0.1 only. Never use this 
 
 Usage (from backend/)::
 
-    .\\.venv\\Scripts\\python.exe scripts\\local_db.py init      # create cluster, roles, database, migrate
+    .\\.venv\\Scripts\\python.exe scripts\\local_db.py init  # cluster, roles, DB, migrate
     .\\.venv\\Scripts\\python.exe scripts\\local_db.py start
     .\\.venv\\Scripts\\python.exe scripts\\local_db.py stop
     .\\.venv\\Scripts\\python.exe scripts\\local_db.py status
@@ -20,7 +20,6 @@ import re
 import secrets
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -160,11 +159,13 @@ def init() -> None:
                 # CREATE/ALTER ROLE take no bind parameters. Generated passwords are URL-safe
                 # (token_urlsafe), so a quoted literal is safe here.
                 connection.exec_driver_sql(
-                    f"CREATE ROLE \"{login}\" LOGIN IN ROLE \"{group}\" PASSWORD '{_literal(role_passwords[login])}'"
+                    f'CREATE ROLE "{login}" LOGIN IN ROLE "{group}" '
+                    f"PASSWORD '{_literal(role_passwords[login])}'"
                 )
             else:
                 connection.exec_driver_sql(
-                    f"ALTER ROLE \"{login}\" WITH LOGIN PASSWORD '{_literal(role_passwords[login])}'"
+                    f'ALTER ROLE "{login}" WITH LOGIN '
+                    f"PASSWORD '{_literal(role_passwords[login])}'"
                 )
     admin.dispose()
     save_secrets(secrets_data)
@@ -174,9 +175,10 @@ def init() -> None:
 
 
 def migrate(database_url: str) -> None:
-    from alembic import command
     from alembic.config import Config
     from sqlalchemy import create_engine
+
+    from alembic import command
 
     engine = create_engine(database_url, hide_parameters=True)
     config = Config(str(BACKEND / "alembic.ini"))
@@ -192,7 +194,9 @@ def status() -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("command", choices=["init", "start", "stop", "status", "migrate"])
     args = parser.parse_args()
     if args.command == "init":

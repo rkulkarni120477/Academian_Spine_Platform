@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 import sqlalchemy as sa
+from alembic.config import Config
 from cryptography.hazmat.primitives.asymmetric import rsa
 from postgres_cluster import disposable_cluster
 
 from alembic import command
-from alembic.config import Config
 
 BACKEND = Path(__file__).resolve().parents[1]
 

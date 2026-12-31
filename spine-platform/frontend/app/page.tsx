@@ -1,10 +1,16 @@
-export default function Home() {
+"use client";
+
+import { RequireAuth } from "@/components/RequireAuth";
+import { NotYetAvailable } from "@/components/ui";
+
+export default function HomePage() {
   return (
-    <main>
-      <p className="brand">Academian</p>
-      <h1>Spine Platform</h1>
-      <p>Create, review, and export CTE spines and CRE workbooks.</p>
-      <p className="notice">This workspace is being prepared.</p>
-    </main>
+    <RequireAuth>
+      <h1>Spines</h1>
+      <NotYetAvailable
+        feature="Spine list"
+        reason="The spines API is not ported to the target yet (Phase E, route port)."
+      />
+    </RequireAuth>
   );
 }

@@ -1,4 +1,4 @@
-"""Local login lookup can read the owner's tenant memberships before a tenant is known (SPINE_ENV=local)."""
+"""Local login lookup reads tenant memberships before a tenant is known (SPINE_ENV=local)."""
 
 from importlib.resources import files
 

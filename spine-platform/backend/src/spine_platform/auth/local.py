@@ -1,7 +1,7 @@
 """Local development identity: scrypt passwords and HS256 tokens (SPINE_ENV=local only).
 
 This is not used outside local mode. Tokens are signed with SPINE_LOCAL_AUTH_SECRET and carry the
-same subject and tenant claims the Cognito path uses, so the rest of the authorization code is shared.
+same subject and tenant claims the Cognito path uses, so the rest of authorization is shared.
 """
 
 from __future__ import annotations
@@ -68,7 +68,9 @@ def verify_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(actual, expected)
 
 
-def issue_token(*, subject: str, tenant_ids: list[uuid.UUID], secret: str, now: float | None = None) -> tuple[str, str]:
+def issue_token(
+    *, subject: str, tenant_ids: list[uuid.UUID], secret: str, now: float | None = None
+) -> tuple[str, str]:
     """Return (token, family_id). The family id is the revocable session handle."""
     issued = int(time.time() if now is None else now)
     family_id = secrets.token_urlsafe(24)
@@ -109,7 +111,16 @@ class LocalTokenVerifier:
                 issuer=ISSUER,
                 options={
                     "verify_aud": False,
-                    "require": ["exp", "iat", "auth_time", "sub", "iss", "token_use", "origin_jti", TENANT_CLAIM],
+                    "require": [
+                        "exp",
+                        "iat",
+                        "auth_time",
+                        "sub",
+                        "iss",
+                        "token_use",
+                        "origin_jti",
+                        TENANT_CLAIM,
+                    ],
                 },
             )
         except jwt.PyJWTError as exc:
@@ -125,4 +136,6 @@ class LocalTokenVerifier:
         if not tenant_ids or not isinstance(claims["sub"], str):
             raise InvalidIdentity()
         family_hash = hashlib.sha256(str(claims["origin_jti"]).encode("utf-8")).hexdigest()
-        return VerifiedIdentity(subject=claims["sub"], tenant_ids=tenant_ids, family_hash=family_hash)
+        return VerifiedIdentity(
+            subject=claims["sub"], tenant_ids=tenant_ids, family_hash=family_hash
+        )

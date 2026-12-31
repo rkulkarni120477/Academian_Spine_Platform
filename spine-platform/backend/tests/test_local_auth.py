@@ -93,7 +93,9 @@ def test_unsigned_none_algorithm_is_rejected():
 
 
 def test_expired_token_is_rejected():
-    token, _ = issue_token(subject="sub-1", tenant_ids=[TENANT], secret=SECRET, now=time.time() - 7200)
+    token, _ = issue_token(
+        subject="sub-1", tenant_ids=[TENANT], secret=SECRET, now=time.time() - 7200
+    )
     with pytest.raises(InvalidIdentity):
         LocalTokenVerifier(SECRET).verify(token)
 
@@ -147,7 +149,9 @@ def local_client(monkeypatch):
 
 
 def test_login_rejects_non_json_body(local_client):
-    response = local_client.post(LOGIN, content=b"not json", headers={"Content-Type": "application/json"})
+    response = local_client.post(
+        LOGIN, content=b"not json", headers={"Content-Type": "application/json"}
+    )
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "INVALID_REQUEST"
 

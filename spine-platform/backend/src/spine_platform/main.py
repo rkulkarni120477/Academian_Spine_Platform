@@ -1,11 +1,10 @@
 """Explicitly authorized API with Cognito identities and tenant-scoped roles."""
 
+import json
 import os
 import uuid
 from contextlib import asynccontextmanager
 from threading import RLock
-
-import json
 
 import sqlalchemy as sa
 from botocore.exceptions import BotoCoreError, ClientError
@@ -77,7 +76,9 @@ def auth_service(request):
                     api_host=os.environ.get("SPINE_LOCAL_API_HOST", "127.0.0.1:8000").lower()
                 )
                 verifier = LocalTokenVerifier(os.environ["SPINE_LOCAL_AUTH_SECRET"])
-                request.app.state.auth_service = AuthService(config, verifier, local_engine(request))
+                request.app.state.auth_service = AuthService(
+                    config, verifier, local_engine(request)
+                )
             return request.app.state.auth_service
     with request.app.state.auth_lock:
         if request.app.state.auth_service is None:
@@ -205,7 +206,12 @@ def _login_sync(engine, email: str, password: str) -> dict:
     if not verify_password(password, rows[0]["password_hash"]):
         fail("INVALID_CREDENTIALS", "Email or password is incorrect", 401)
     tenants = [
-        {"id": str(row["tenant_id"]), "slug": row["tenant_slug"], "name": row["tenant_name"], "role": row["role"]}
+        {
+            "id": str(row["tenant_id"]),
+            "slug": row["tenant_slug"],
+            "name": row["tenant_name"],
+            "role": row["role"],
+        }
         for row in rows
     ]
     token, _family = issue_token(

@@ -1,16 +1,30 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+
+import { AppHeader } from "@/components/AppHeader";
+import { AuthProvider } from "@/components/AuthProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Academian Spine Platform",
-  description: "Create and review CTE spines and CRE workbooks.",
+  description:
+    "Generate, review, and export CTE Spines and CRE/USMO workbooks.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <AuthProvider>
+          <a className="skip-link" href="#main">
+            Skip to main content
+          </a>
+          <AppHeader />
+          <main id="main" tabIndex={-1}>
+            {children}
+          </main>
+        </AuthProvider>
+      </body>
     </html>
   );
 }

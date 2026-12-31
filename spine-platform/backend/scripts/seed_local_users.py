@@ -9,7 +9,6 @@ Local development only. Refuses to run unless SPINE_ENV=local in backend/.env.
 - Idempotent: existing passwords in the file are reused; missing ones are generated.
 """
 
-import os
 import secrets
 import sys
 import uuid
@@ -21,6 +20,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import local_db  # noqa: E402
+
 from spine_platform.auth.local import hash_password  # noqa: E402
 
 BACKEND = HERE.parent
