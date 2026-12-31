@@ -1,0 +1,462 @@
+{
+  "sheet_order": [
+    "Spine",
+    "Self_Check"
+  ],
+  "sheets": {
+    "Spine": {
+      "dimensions": [
+        7,
+        14
+      ],
+      "all_cells_sha256": "304038c54bbe59f647df239f8f7476ba44393273b2db0f68b1e2a91d8092b860",
+      "state": "visible",
+      "freeze_panes": null,
+      "merged_ranges": [],
+      "rows": [
+        [
+          "Course_ID_National",
+          "National_Cluster",
+          "National_Pathway",
+          "Course_Level",
+          "Competency_Domain",
+          "National_Skill_Statement",
+          "Target_Credential",
+          "Exam_Objective_ID",
+          "Workplace_Skill_Code (CES)",
+          "Required_Tool_Category",
+          "Foundation_Standard_Ref",
+          "Blooms_Level",
+          "Suggested_Instr_Hours",
+          "Assessment_Method"
+        ],
+        [
+          "CID-001",
+          "Cluster A",
+          "Pathway One",
+          "Level 1",
+          "Domain X",
+          "Identify threats, risks, and controls.",
+          "CRED-A",
+          "OBJ-1",
+          "WS-100",
+          "Tool category",
+          "STD-REF-1",
+          "Apply",
+          "12",
+          "Written exam"
+        ],
+        [
+          "00002",
+          "Cluster A",
+          "Pathway One",
+          "Level 2",
+          "Domain Y",
+          "Say \"hello\"\nthen stop — café Δ",
+          "CRED-A",
+          "OBJ-2",
+          "WS-101",
+          null,
+          "STD-REF-2",
+          "Analyse",
+          "8",
+          "Lab simulation"
+        ],
+        [
+          "CID-003",
+          "Cluster B",
+          "Pathway Two",
+          "Level 1",
+          "Domain Z",
+          "'=SUM(1,2) risky formula",
+          "CRED-B",
+          "OBJ-3",
+          "WS-102",
+          "Tool",
+          null,
+          "Evaluate",
+          "4",
+          "Performance task"
+        ],
+        [
+          "CID-001",
+          "Cluster A",
+          "Pathway One",
+          "Level 1",
+          "Domain X",
+          "'+literal text",
+          "CRED-A",
+          "OBJ-1",
+          "WS-100",
+          "Tool category",
+          "STD-REF-1",
+          "Apply",
+          "12",
+          "Written exam"
+        ],
+        [
+          "CID-001",
+          "Cluster A",
+          "Pathway One",
+          "Level 1",
+          "Domain X",
+          "'-literal text",
+          "CRED-A",
+          "OBJ-1",
+          "WS-100",
+          "Tool category",
+          "STD-REF-1",
+          "Apply",
+          "12",
+          "Written exam"
+        ],
+        [
+          "CID-001",
+          "Cluster A",
+          "Pathway One",
+          "Level 1",
+          "Domain X",
+          "'@literal text",
+          "CRED-A",
+          "OBJ-1",
+          "WS-100",
+          "Tool category",
+          "STD-REF-1",
+          "Apply",
+          "12",
+          "Written exam"
+        ]
+      ],
+      "types": [
+        [
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s"
+        ],
+        [
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s"
+        ],
+        [
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "inlineStr",
+          "s",
+          "s",
+          "s",
+          "s"
+        ],
+        [
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "inlineStr",
+          "s",
+          "s",
+          "s"
+        ],
+        [
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s"
+        ],
+        [
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s"
+        ],
+        [
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s"
+        ]
+      ],
+      "formats": [
+        [
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@"
+        ],
+        [
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@"
+        ],
+        [
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@"
+        ],
+        [
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@"
+        ],
+        [
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@"
+        ],
+        [
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@"
+        ],
+        [
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@"
+        ]
+      ],
+      "conditional_formats": []
+    },
+    "Self_Check": {
+      "dimensions": [
+        7,
+        2
+      ],
+      "all_cells_sha256": "47ec0339828d3e5592532491385fe4025e1e6f2189563e447184cc6b82fec08e",
+      "state": "visible",
+      "freeze_panes": null,
+      "merged_ranges": [],
+      "rows": [
+        [
+          "Mechanical self-check",
+          null
+        ],
+        [
+          "Rows",
+          "6"
+        ],
+        [
+          "Total suggested hours",
+          "60"
+        ],
+        [
+          "[simulation/lab] skills",
+          "1"
+        ],
+        [
+          "Quality pass",
+          "True"
+        ],
+        [
+          "Validation status",
+          "PASS"
+        ],
+        [
+          "PASS",
+          "False"
+        ]
+      ],
+      "types": [
+        [
+          "s",
+          "n"
+        ],
+        [
+          "s",
+          "s"
+        ],
+        [
+          "s",
+          "s"
+        ],
+        [
+          "s",
+          "s"
+        ],
+        [
+          "s",
+          "s"
+        ],
+        [
+          "s",
+          "s"
+        ],
+        [
+          "s",
+          "s"
+        ]
+      ],
+      "formats": [
+        [
+          "@",
+          "General"
+        ],
+        [
+          "@",
+          "@"
+        ],
+        [
+          "@",
+          "@"
+        ],
+        [
+          "@",
+          "@"
+        ],
+        [
+          "@",
+          "@"
+        ],
+        [
+          "@",
+          "@"
+        ],
+        [
+          "@",
+          "@"
+        ]
+      ],
+      "conditional_formats": []
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Phase 1 decisions (user answers, 2026-12-28)
 
-Source questions: `_bmad-output/research-existing-spine-application-discovery/research-existing-spine-application-discovery.md`, section 4.
+Source questions: `docs/project-history/research-existing-spine-application-discovery/research-existing-spine-application-discovery.md`, section 4.
 
 | # | Question | Decision | Effect on Phase 2 draft |
 |---|---|---|---|

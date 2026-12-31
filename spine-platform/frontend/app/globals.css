@@ -1,0 +1,35 @@
+:root {
+  color-scheme: light;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #172a3a;
+  background: #f5f7fa;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 48rem;
+  margin: 12vh auto;
+  padding: 2rem;
+}
+
+.brand {
+  color: #285c73;
+  font-weight: 700;
+}
+
+h1 {
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  margin-block: 1rem;
+}
+
+p {
+  line-height: 1.6;
+}
+
+.notice {
+  margin-top: 3rem;
+  color: #526573;
+}

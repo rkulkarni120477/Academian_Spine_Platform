@@ -1,0 +1,14 @@
+*
+!Dockerfile
+!nginx.conf
+!package.json
+!package-lock.json
+!next.config.ts
+!tsconfig.json
+!next-env.d.ts
+!app/
+!app/**
+**/.env
+**/.env.*
+**/*.key
+**/*.pem

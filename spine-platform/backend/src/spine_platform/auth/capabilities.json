@@ -1,0 +1,242 @@
+[
+  {
+    "code": "identity.read_self",
+    "description": "Read own identity via GET /me",
+    "roles": [
+      "CREATOR",
+      "SME_REVIEWER",
+      "ADMIN",
+      "VIEWER"
+    ]
+  },
+  {
+    "code": "users.list_sme_directory",
+    "description": "List active SME reviewers for assignment",
+    "roles": [
+      "CREATOR",
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "spines.create",
+    "description": "Create a Spine",
+    "roles": [
+      "CREATOR",
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "spines.list_*",
+    "description": "List Spines with role-scoped filters",
+    "roles": [
+      "CREATOR",
+      "SME_REVIEWER",
+      "ADMIN",
+      "VIEWER"
+    ]
+  },
+  {
+    "code": "spines.read",
+    "description": "Read Spine/Version/Rows (VIEWER: published only)",
+    "roles": [
+      "CREATOR",
+      "SME_REVIEWER",
+      "ADMIN",
+      "VIEWER"
+    ]
+  },
+  {
+    "code": "spines.mutate_content",
+    "description": "Mutate Spine rows and related content. CREATOR: owned spines in editable statuses. ADMIN: any spine in editable statuses. SME_REVIEWER: assigned spine, PATCH/DELETE only, IN_REVIEW only.",
+    "roles": [
+      "CREATOR",
+      "SME_REVIEWER",
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "spines.assign_sme",
+    "description": "Assign an SME reviewer. CREATOR: owned spines. ADMIN: any spine.",
+    "roles": [
+      "CREATOR",
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "sources.mutate",
+    "description": "Create/delete/upload sources",
+    "roles": [
+      "CREATOR",
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "sources.read",
+    "description": "Read sources and evidence",
+    "roles": [
+      "CREATOR",
+      "SME_REVIEWER",
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "generation.enqueue",
+    "description": "Enqueue generation for a Spine (owner CREATOR or ADMIN)",
+    "roles": [
+      "CREATOR",
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "generation.retry",
+    "description": "Retry a failed generation (owner CREATOR or ADMIN)",
+    "roles": [
+      "CREATOR",
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "generation.read_status",
+    "description": "Poll generation status when the Spine is readable",
+    "roles": [
+      "CREATOR",
+      "SME_REVIEWER",
+      "ADMIN",
+      "VIEWER"
+    ]
+  },
+  {
+    "code": "reviews.list_assigned",
+    "description": "List assigned reviews",
+    "roles": [
+      "SME_REVIEWER"
+    ]
+  },
+  {
+    "code": "reviews.read",
+    "description": "Read review (VIEWER: APPROVED/PUBLISHED only)",
+    "roles": [
+      "CREATOR",
+      "SME_REVIEWER",
+      "ADMIN",
+      "VIEWER"
+    ]
+  },
+  {
+    "code": "reviews.decide",
+    "description": "Start, comment, request changes, approve as assigned SME",
+    "roles": [
+      "SME_REVIEWER"
+    ]
+  },
+  {
+    "code": "spines.publish",
+    "description": "Publish an approved Spine. CREATOR: owned spines. SME_REVIEWER: related assigned/reviewed spines. ADMIN: any spine.",
+    "roles": [
+      "CREATOR",
+      "SME_REVIEWER",
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "spines.delete",
+    "description": "Delete a Spine in any status. ADMIN only.",
+    "roles": [
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "admin.users.*",
+    "description": "Administer users (create, patch, set-password)",
+    "roles": [
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "admin.roles.read",
+    "description": "Read system role catalogue",
+    "roles": [
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "admin.roles.manage",
+    "description": "Manage custom roles (ADMIN only; never grantable to custom roles)",
+    "roles": [
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "admin.permissions.read",
+    "description": "Read application-defined permission catalogue",
+    "roles": [
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "admin.ai_usage.read",
+    "description": "Read Bedrock token usage for spine generation (admin feed)",
+    "roles": [
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "admin.observability.read",
+    "description": "Read API request logs (method, user, status, latency, errors)",
+    "roles": [
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "admin.catalogs.manage",
+    "description": "Create catalogs and versions, upload, validate, commit imports, bind",
+    "roles": [
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "admin.catalogs.activate",
+    "description": "Activate, withdraw, and discard catalog versions",
+    "roles": [
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "catalogs.read",
+    "description": "Read catalogs, versions, items, and destinations (ADMIN only in P2)",
+    "roles": [
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "admin.usmo_registry.manage",
+    "description": "Import, correct, and manage the lifecycle and replacements of USMO registry records (ADMIN only)",
+    "roles": [
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "usmo_registry.read",
+    "description": "Search and read the USMO registry and the K12 Subject list",
+    "roles": [
+      "CREATOR",
+      "SME_REVIEWER",
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "crosswalk.edit",
+    "description": "Create, edit, and delete version concepts and their catalog alignments on editable versions (spine owner or ADMIN)",
+    "roles": [
+      "CREATOR",
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "crosswalk.review",
+    "description": "Approve or reject version concepts and catalog alignments as the assigned SME during IN_REVIEW",
+    "roles": [
+      "SME_REVIEWER"
+    ]
+  }
+]

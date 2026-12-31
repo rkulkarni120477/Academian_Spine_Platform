@@ -1,0 +1,16 @@
+*
+!Dockerfile
+!pyproject.toml
+!requirements.lock
+!src/
+!src/**
+!alembic.ini
+!alembic/
+!alembic/**
+**/__pycache__/
+**/*.pyc
+**/*.egg-info/
+**/.env
+**/.env.*
+**/*.key
+**/*.pem

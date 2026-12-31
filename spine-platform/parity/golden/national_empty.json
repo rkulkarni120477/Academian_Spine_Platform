@@ -1,0 +1,126 @@
+{
+  "sheet_order": [
+    "Spine",
+    "Self_Check"
+  ],
+  "sheets": {
+    "Spine": {
+      "dimensions": [
+        1,
+        14
+      ],
+      "all_cells_sha256": "89442e159e620837e67991cbfd8b5cac12ad941d1f9b7fc483250076532254b4",
+      "state": "visible",
+      "freeze_panes": null,
+      "merged_ranges": [],
+      "rows": [
+        [
+          "Course_ID_National",
+          "National_Cluster",
+          "National_Pathway",
+          "Course_Level",
+          "Competency_Domain",
+          "National_Skill_Statement",
+          "Target_Credential",
+          "Exam_Objective_ID",
+          "Workplace_Skill_Code (CES)",
+          "Required_Tool_Category",
+          "Foundation_Standard_Ref",
+          "Blooms_Level",
+          "Suggested_Instr_Hours",
+          "Assessment_Method"
+        ]
+      ],
+      "types": [
+        [
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s",
+          "s"
+        ]
+      ],
+      "formats": [
+        [
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@",
+          "@"
+        ]
+      ],
+      "conditional_formats": []
+    },
+    "Self_Check": {
+      "dimensions": [
+        3,
+        2
+      ],
+      "all_cells_sha256": "fd47e68c5d24d082d80fae76cb9b129e0ca30561244fcaf0b6caa7704ba560bf",
+      "state": "visible",
+      "freeze_panes": null,
+      "merged_ranges": [],
+      "rows": [
+        [
+          "Mechanical self-check",
+          null
+        ],
+        [
+          "Rows",
+          "0"
+        ],
+        [
+          "PASS",
+          "False"
+        ]
+      ],
+      "types": [
+        [
+          "s",
+          "n"
+        ],
+        [
+          "s",
+          "s"
+        ],
+        [
+          "s",
+          "s"
+        ]
+      ],
+      "formats": [
+        [
+          "@",
+          "General"
+        ],
+        [
+          "@",
+          "@"
+        ],
+        [
+          "@",
+          "@"
+        ]
+      ],
+      "conditional_formats": []
+    }
+  }
+}

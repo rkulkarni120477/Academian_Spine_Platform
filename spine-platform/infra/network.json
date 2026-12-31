@@ -1,0 +1,2149 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Academian network skeleton: one NAT and single-AZ workload placement, isolated data subnets, private endpoints and operator VPN. No deployment is authorized.",
+  "Metadata": {
+    "AWSToolsMetrics": {
+      "AWSAgentToolkit": "aws-cloudformation@3"
+    },
+    "com.aws.cloudformation.Context": {
+      "must": [
+        "No HA/DR, replicas, SQS or Lambda",
+        "All future tasks and DB use primary AZ",
+        "No world ingress or default outbound permission"
+      ],
+      "ref": [
+        {
+          "at": "README.md",
+          "has": "network intent, prerequisites and deferred resources"
+        }
+      ]
+    }
+  },
+  "Parameters": {
+    "S3PrefixListId": {
+      "Type": "String",
+      "AllowedPattern": "^pl-[a-f0-9]{8,17}$",
+      "Description": "AWS-managed S3 prefix list ID for the chosen region; verify before deployment."
+    },
+    "PrimaryAvailabilityZone": {
+      "Type": "AWS::EC2::AvailabilityZone::Name",
+      "Description": "All application tasks, NAT, VPN association and future single-AZ DB use this AZ."
+    },
+    "SecondaryAvailabilityZone": {
+      "Type": "AWS::EC2::AvailabilityZone::Name",
+      "Description": "Subnet placement required by ALB and RDS subnet groups; no extra compute or DB replica."
+    },
+    "VpcCidr": {
+      "Type": "String",
+      "Default": "10.88.0.0/16",
+      "AllowedPattern": "^10\\.(?:[0-9]{1,2}|1[0-9]{2}|2[0-4][0-9]|25[0-5])\\.0\\.0/16$",
+      "Description": "Private /16 divided into five /20s. Must not overlap VPN/on-premises networks."
+    },
+    "VpnClientCidr": {
+      "Type": "String",
+      "Default": "172.30.0.0/22",
+      "AllowedPattern": "^172\\.30\\.0\\.0/22$",
+      "Description": "Dedicated non-overlapping VPN address pool; review on-premises overlap before deployment."
+    },
+    "VpnServerCertificateArn": {
+      "Type": "String",
+      "AllowedPattern": "^arn:[^:]+:acm:[^:]+:[0-9]{12}:certificate/.+$",
+      "Description": "Existing regional ACM server certificate ARN; never provide private key material."
+    },
+    "VpnClientRootCertificateArn": {
+      "Type": "String",
+      "AllowedPattern": "^arn:[^:]+:acm:[^:]+:[0-9]{12}:certificate/.+$",
+      "Description": "Existing ACM client root certificate chain for operator mutual TLS, not tenant authorization."
+    },
+    "LogKmsKeyArn": {
+      "Type": "String",
+      "AllowedPattern": "^arn:[^:]+:kms:[^:]+:[0-9]{12}:key/.+$",
+      "Description": "Existing key permitting regional CloudWatch Logs encryption; no key material."
+    },
+    "ApplicationBucketArn": {
+      "Type": "String",
+      "AllowedPattern": "^arn:[^:]+:s3:::[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$",
+      "Description": "Future application object bucket ARN for gateway endpoint policy; task roles enforce tenant prefixes."
+    }
+  },
+  "Rules": {
+    "DifferentAvailabilityZones": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Not": [
+              {
+                "Fn::Equals": [
+                  {
+                    "Ref": "PrimaryAvailabilityZone"
+                  },
+                  {
+                    "Ref": "SecondaryAvailabilityZone"
+                  }
+                ]
+              }
+            ]
+          },
+          "AssertDescription": "ALB and RDS subnet groups require two distinct AZs; workloads remain in the primary AZ."
+        }
+      ]
+    }
+  },
+  "Resources": {
+    "Vpc": {
+      "Type": "AWS::EC2::VPC",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Shared isolation boundary for application and database",
+          "must": [
+            "No IPv6 internet path; use tenant isolation above networking"
+          ]
+        }
+      },
+      "Properties": {
+        "CidrBlock": {
+          "Ref": "VpcCidr"
+        },
+        "EnableDnsSupport": true,
+        "EnableDnsHostnames": true,
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": {
+              "Fn::Sub": "${AWS::StackName}-vpc"
+            }
+          }
+        ]
+      }
+    },
+    "InternetGateway": {
+      "Type": "AWS::EC2::InternetGateway",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Public subnet egress for the one NAT gateway",
+          "must": [
+            "Never attach public addresses to application/data ENIs"
+          ]
+        }
+      },
+      "Properties": {}
+    },
+    "InternetGatewayAttachment": {
+      "Type": "AWS::EC2::VPCGatewayAttachment",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Connect the public route table to internet egress",
+          "must": [
+            "Only public subnet uses direct IGW route"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "InternetGatewayId": {
+          "Ref": "InternetGateway"
+        }
+      }
+    },
+    "PublicSubnetA": {
+      "Type": "AWS::EC2::Subnet",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Separate routing domains; second-AZ subnets satisfy managed-service placement only",
+          "must": [
+            "API/worker and future DB instances remain in primary AZ"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "AvailabilityZone": {
+          "Ref": "PrimaryAvailabilityZone"
+        },
+        "CidrBlock": {
+          "Fn::Select": [
+            0,
+            {
+              "Fn::Cidr": [
+                {
+                  "Ref": "VpcCidr"
+                },
+                5,
+                12
+              ]
+            }
+          ]
+        },
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": {
+              "Fn::Sub": "${AWS::StackName}-PublicSubnetA"
+            }
+          }
+        ]
+      }
+    },
+    "PublicRoutes": {
+      "Type": "AWS::EC2::RouteTable",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Explicit routing per subnet tier",
+          "must": [
+            "Data tables must never have internet/default routes"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        }
+      }
+    },
+    "PublicSubnetARouteAssociation": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Bind each subnet to its intended route policy",
+          "must": [
+            "Do not fall back to the VPC main route table"
+          ]
+        }
+      },
+      "Properties": {
+        "SubnetId": {
+          "Ref": "PublicSubnetA"
+        },
+        "RouteTableId": {
+          "Ref": "PublicRoutes"
+        }
+      }
+    },
+    "AppSubnetA": {
+      "Type": "AWS::EC2::Subnet",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Separate routing domains; second-AZ subnets satisfy managed-service placement only",
+          "must": [
+            "API/worker and future DB instances remain in primary AZ"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "AvailabilityZone": {
+          "Ref": "PrimaryAvailabilityZone"
+        },
+        "CidrBlock": {
+          "Fn::Select": [
+            1,
+            {
+              "Fn::Cidr": [
+                {
+                  "Ref": "VpcCidr"
+                },
+                5,
+                12
+              ]
+            }
+          ]
+        },
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": {
+              "Fn::Sub": "${AWS::StackName}-AppSubnetA"
+            }
+          }
+        ]
+      }
+    },
+    "AppRoutesA": {
+      "Type": "AWS::EC2::RouteTable",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Explicit routing per subnet tier",
+          "must": [
+            "Data tables must never have internet/default routes"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        }
+      }
+    },
+    "AppSubnetARouteAssociation": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Bind each subnet to its intended route policy",
+          "must": [
+            "Do not fall back to the VPC main route table"
+          ]
+        }
+      },
+      "Properties": {
+        "SubnetId": {
+          "Ref": "AppSubnetA"
+        },
+        "RouteTableId": {
+          "Ref": "AppRoutesA"
+        }
+      }
+    },
+    "AppSubnetB": {
+      "Type": "AWS::EC2::Subnet",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Separate routing domains; second-AZ subnets satisfy managed-service placement only",
+          "must": [
+            "API/worker and future DB instances remain in primary AZ"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "AvailabilityZone": {
+          "Ref": "SecondaryAvailabilityZone"
+        },
+        "CidrBlock": {
+          "Fn::Select": [
+            2,
+            {
+              "Fn::Cidr": [
+                {
+                  "Ref": "VpcCidr"
+                },
+                5,
+                12
+              ]
+            }
+          ]
+        },
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": {
+              "Fn::Sub": "${AWS::StackName}-AppSubnetB"
+            }
+          }
+        ]
+      }
+    },
+    "AppRoutesB": {
+      "Type": "AWS::EC2::RouteTable",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Explicit routing per subnet tier",
+          "must": [
+            "Data tables must never have internet/default routes"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        }
+      }
+    },
+    "AppSubnetBRouteAssociation": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Bind each subnet to its intended route policy",
+          "must": [
+            "Do not fall back to the VPC main route table"
+          ]
+        }
+      },
+      "Properties": {
+        "SubnetId": {
+          "Ref": "AppSubnetB"
+        },
+        "RouteTableId": {
+          "Ref": "AppRoutesB"
+        }
+      }
+    },
+    "DataSubnetA": {
+      "Type": "AWS::EC2::Subnet",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Separate routing domains; second-AZ subnets satisfy managed-service placement only",
+          "must": [
+            "API/worker and future DB instances remain in primary AZ"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "AvailabilityZone": {
+          "Ref": "PrimaryAvailabilityZone"
+        },
+        "CidrBlock": {
+          "Fn::Select": [
+            3,
+            {
+              "Fn::Cidr": [
+                {
+                  "Ref": "VpcCidr"
+                },
+                5,
+                12
+              ]
+            }
+          ]
+        },
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": {
+              "Fn::Sub": "${AWS::StackName}-DataSubnetA"
+            }
+          }
+        ]
+      }
+    },
+    "DataRoutesA": {
+      "Type": "AWS::EC2::RouteTable",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Explicit routing per subnet tier",
+          "must": [
+            "Data tables must never have internet/default routes"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        }
+      }
+    },
+    "DataSubnetARouteAssociation": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Bind each subnet to its intended route policy",
+          "must": [
+            "Do not fall back to the VPC main route table"
+          ]
+        }
+      },
+      "Properties": {
+        "SubnetId": {
+          "Ref": "DataSubnetA"
+        },
+        "RouteTableId": {
+          "Ref": "DataRoutesA"
+        }
+      }
+    },
+    "DataSubnetB": {
+      "Type": "AWS::EC2::Subnet",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Separate routing domains; second-AZ subnets satisfy managed-service placement only",
+          "must": [
+            "API/worker and future DB instances remain in primary AZ"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "AvailabilityZone": {
+          "Ref": "SecondaryAvailabilityZone"
+        },
+        "CidrBlock": {
+          "Fn::Select": [
+            4,
+            {
+              "Fn::Cidr": [
+                {
+                  "Ref": "VpcCidr"
+                },
+                5,
+                12
+              ]
+            }
+          ]
+        },
+        "MapPublicIpOnLaunch": false,
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": {
+              "Fn::Sub": "${AWS::StackName}-DataSubnetB"
+            }
+          }
+        ]
+      }
+    },
+    "DataRoutesB": {
+      "Type": "AWS::EC2::RouteTable",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Explicit routing per subnet tier",
+          "must": [
+            "Data tables must never have internet/default routes"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        }
+      }
+    },
+    "DataSubnetBRouteAssociation": {
+      "Type": "AWS::EC2::SubnetRouteTableAssociation",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Bind each subnet to its intended route policy",
+          "must": [
+            "Do not fall back to the VPC main route table"
+          ]
+        }
+      },
+      "Properties": {
+        "SubnetId": {
+          "Ref": "DataSubnetB"
+        },
+        "RouteTableId": {
+          "Ref": "DataRoutesB"
+        }
+      }
+    },
+    "PublicDefaultRoute": {
+      "Type": "AWS::EC2::Route",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Reach internet from NAT public subnet",
+          "must": [
+            "Not usable from data routes"
+          ]
+        }
+      },
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "PublicRoutes"
+        },
+        "DestinationCidrBlock": "0.0.0.0/0",
+        "GatewayId": {
+          "Ref": "InternetGateway"
+        }
+      },
+      "DependsOn": "InternetGatewayAttachment"
+    },
+    "NatAddress": {
+      "Type": "AWS::EC2::EIP",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Address for the one egress NAT",
+          "must": [
+            "No second NAT or failover"
+          ]
+        }
+      },
+      "Properties": {
+        "Domain": "vpc"
+      }
+    },
+    "NatGateway": {
+      "Type": "AWS::EC2::NatGateway",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Single-AZ egress; no NAT redundancy",
+          "must": [
+            "Exactly one NAT in primary AZ"
+          ]
+        }
+      },
+      "Properties": {
+        "SubnetId": {
+          "Ref": "PublicSubnetA"
+        },
+        "AllocationId": {
+          "Fn::GetAtt": [
+            "NatAddress",
+            "AllocationId"
+          ]
+        },
+        "ConnectivityType": "public"
+      },
+      "DependsOn": "InternetGatewayAttachment"
+    },
+    "AppRoutesADefaultRoute": {
+      "Type": "AWS::EC2::Route",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Explicit app-tier egress path through the single NAT",
+          "must": [
+            "No data-tier internet route"
+          ]
+        }
+      },
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "AppRoutesA"
+        },
+        "DestinationCidrBlock": "0.0.0.0/0",
+        "NatGatewayId": {
+          "Ref": "NatGateway"
+        }
+      }
+    },
+    "AppRoutesBDefaultRoute": {
+      "Type": "AWS::EC2::Route",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Explicit app-tier egress path through the single NAT",
+          "must": [
+            "No data-tier internet route"
+          ]
+        }
+      },
+      "Properties": {
+        "RouteTableId": {
+          "Ref": "AppRoutesB"
+        },
+        "DestinationCidrBlock": "0.0.0.0/0",
+        "NatGatewayId": {
+          "Ref": "NatGateway"
+        }
+      }
+    },
+    "DatabaseSubnetGroup": {
+      "Type": "AWS::RDS::DBSubnetGroup",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "RDS requires subnet coverage in two AZs even with MultiAZ false",
+          "must": [
+            "Future DB uses PrimaryAvailabilityZone and MultiAZ false; this is not a replica"
+          ]
+        }
+      },
+      "Properties": {
+        "DBSubnetGroupDescription": "Two-AZ subnet group for a future single-AZ PostgreSQL instance",
+        "SubnetIds": [
+          {
+            "Ref": "DataSubnetA"
+          },
+          {
+            "Ref": "DataSubnetB"
+          }
+        ]
+      }
+    },
+    "ApiSecurityGroup": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Deny incoming/outgoing traffic unless a separate rule explicitly permits it",
+          "must": [
+            "Never allow world ingress or AWS default allow-all egress"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "GroupDescription": "Api explicit allow-list; default outbound suppressed",
+        "SecurityGroupIngress": [],
+        "SecurityGroupEgress": [
+          {
+            "IpProtocol": "icmp",
+            "FromPort": 252,
+            "ToPort": 86,
+            "CidrIp": "127.0.0.1/32",
+            "Description": "Unroutable placeholder removes AWS implicit allow-all egress"
+          }
+        ]
+      }
+    },
+    "WorkerSecurityGroup": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Deny incoming/outgoing traffic unless a separate rule explicitly permits it",
+          "must": [
+            "Never allow world ingress or AWS default allow-all egress"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "GroupDescription": "Worker explicit allow-list; default outbound suppressed",
+        "SecurityGroupIngress": [],
+        "SecurityGroupEgress": [
+          {
+            "IpProtocol": "icmp",
+            "FromPort": 252,
+            "ToPort": 86,
+            "CidrIp": "127.0.0.1/32",
+            "Description": "Unroutable placeholder removes AWS implicit allow-all egress"
+          }
+        ]
+      }
+    },
+    "DatabaseSecurityGroup": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Deny incoming/outgoing traffic unless a separate rule explicitly permits it",
+          "must": [
+            "Never allow world ingress or AWS default allow-all egress"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "GroupDescription": "Database explicit allow-list; default outbound suppressed",
+        "SecurityGroupIngress": [],
+        "SecurityGroupEgress": [
+          {
+            "IpProtocol": "icmp",
+            "FromPort": 252,
+            "ToPort": 86,
+            "CidrIp": "127.0.0.1/32",
+            "Description": "Unroutable placeholder removes AWS implicit allow-all egress"
+          }
+        ]
+      }
+    },
+    "EndpointSecurityGroup": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Deny incoming/outgoing traffic unless a separate rule explicitly permits it",
+          "must": [
+            "Never allow world ingress or AWS default allow-all egress"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "GroupDescription": "Endpoint explicit allow-list; default outbound suppressed",
+        "SecurityGroupIngress": [],
+        "SecurityGroupEgress": [
+          {
+            "IpProtocol": "icmp",
+            "FromPort": 252,
+            "ToPort": 86,
+            "CidrIp": "127.0.0.1/32",
+            "Description": "Unroutable placeholder removes AWS implicit allow-all egress"
+          }
+        ]
+      }
+    },
+    "AlbSecurityGroup": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Deny incoming/outgoing traffic unless a separate rule explicitly permits it",
+          "must": [
+            "Never allow world ingress or AWS default allow-all egress"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "GroupDescription": "Alb explicit allow-list; default outbound suppressed",
+        "SecurityGroupIngress": [],
+        "SecurityGroupEgress": [
+          {
+            "IpProtocol": "icmp",
+            "FromPort": 252,
+            "ToPort": 86,
+            "CidrIp": "127.0.0.1/32",
+            "Description": "Unroutable placeholder removes AWS implicit allow-all egress"
+          }
+        ]
+      }
+    },
+    "VpcLinkSecurityGroup": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Deny incoming/outgoing traffic unless a separate rule explicitly permits it",
+          "must": [
+            "Never allow world ingress or AWS default allow-all egress"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "GroupDescription": "VpcLink explicit allow-list; default outbound suppressed",
+        "SecurityGroupIngress": [],
+        "SecurityGroupEgress": [
+          {
+            "IpProtocol": "icmp",
+            "FromPort": 252,
+            "ToPort": 86,
+            "CidrIp": "127.0.0.1/32",
+            "Description": "Unroutable placeholder removes AWS implicit allow-all egress"
+          }
+        ]
+      }
+    },
+    "VpnSecurityGroup": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Deny incoming/outgoing traffic unless a separate rule explicitly permits it",
+          "must": [
+            "Never allow world ingress or AWS default allow-all egress"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "GroupDescription": "Vpn explicit allow-list; default outbound suppressed",
+        "SecurityGroupIngress": [],
+        "SecurityGroupEgress": [
+          {
+            "IpProtocol": "icmp",
+            "FromPort": 252,
+            "ToPort": 86,
+            "CidrIp": "127.0.0.1/32",
+            "Description": "Unroutable placeholder removes AWS implicit allow-all egress"
+          }
+        ]
+      }
+    },
+    "ApiDatabaseIngress": {
+      "Type": "AWS::EC2::SecurityGroupIngress",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "PostgreSQL only; runtime identity and RLS still mandatory",
+          "must": [
+            "Only the named source may initiate this connection"
+          ]
+        }
+      },
+      "Properties": {
+        "GroupId": {
+          "Ref": "DatabaseSecurityGroup"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 5432,
+        "ToPort": 5432,
+        "SourceSecurityGroupId": {
+          "Ref": "ApiSecurityGroup"
+        },
+        "Description": "PostgreSQL only; runtime identity and RLS still mandatory"
+      }
+    },
+    "ApiDatabaseEgress": {
+      "Type": "AWS::EC2::SecurityGroupEgress",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "PostgreSQL only; runtime identity and RLS still mandatory",
+          "must": [
+            "Only the named destination and port are permitted"
+          ]
+        }
+      },
+      "Properties": {
+        "GroupId": {
+          "Ref": "ApiSecurityGroup"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 5432,
+        "ToPort": 5432,
+        "DestinationSecurityGroupId": {
+          "Ref": "DatabaseSecurityGroup"
+        },
+        "Description": "PostgreSQL only; runtime identity and RLS still mandatory"
+      }
+    },
+    "ApiEndpointsIngress": {
+      "Type": "AWS::EC2::SecurityGroupIngress",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Private AWS service TLS endpoints",
+          "must": [
+            "Only the named source may initiate this connection"
+          ]
+        }
+      },
+      "Properties": {
+        "GroupId": {
+          "Ref": "EndpointSecurityGroup"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 443,
+        "ToPort": 443,
+        "SourceSecurityGroupId": {
+          "Ref": "ApiSecurityGroup"
+        },
+        "Description": "Private AWS service TLS endpoints"
+      }
+    },
+    "ApiEndpointsEgress": {
+      "Type": "AWS::EC2::SecurityGroupEgress",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Private AWS service TLS endpoints",
+          "must": [
+            "Only the named destination and port are permitted"
+          ]
+        }
+      },
+      "Properties": {
+        "GroupId": {
+          "Ref": "ApiSecurityGroup"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 443,
+        "ToPort": 443,
+        "DestinationSecurityGroupId": {
+          "Ref": "EndpointSecurityGroup"
+        },
+        "Description": "Private AWS service TLS endpoints"
+      }
+    },
+    "WorkerDatabaseIngress": {
+      "Type": "AWS::EC2::SecurityGroupIngress",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "PostgreSQL only; runtime identity and RLS still mandatory",
+          "must": [
+            "Only the named source may initiate this connection"
+          ]
+        }
+      },
+      "Properties": {
+        "GroupId": {
+          "Ref": "DatabaseSecurityGroup"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 5432,
+        "ToPort": 5432,
+        "SourceSecurityGroupId": {
+          "Ref": "WorkerSecurityGroup"
+        },
+        "Description": "PostgreSQL only; runtime identity and RLS still mandatory"
+      }
+    },
+    "WorkerDatabaseEgress": {
+      "Type": "AWS::EC2::SecurityGroupEgress",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "PostgreSQL only; runtime identity and RLS still mandatory",
+          "must": [
+            "Only the named destination and port are permitted"
+          ]
+        }
+      },
+      "Properties": {
+        "GroupId": {
+          "Ref": "WorkerSecurityGroup"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 5432,
+        "ToPort": 5432,
+        "DestinationSecurityGroupId": {
+          "Ref": "DatabaseSecurityGroup"
+        },
+        "Description": "PostgreSQL only; runtime identity and RLS still mandatory"
+      }
+    },
+    "WorkerEndpointsIngress": {
+      "Type": "AWS::EC2::SecurityGroupIngress",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Private AWS service TLS endpoints",
+          "must": [
+            "Only the named source may initiate this connection"
+          ]
+        }
+      },
+      "Properties": {
+        "GroupId": {
+          "Ref": "EndpointSecurityGroup"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 443,
+        "ToPort": 443,
+        "SourceSecurityGroupId": {
+          "Ref": "WorkerSecurityGroup"
+        },
+        "Description": "Private AWS service TLS endpoints"
+      }
+    },
+    "WorkerEndpointsEgress": {
+      "Type": "AWS::EC2::SecurityGroupEgress",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Private AWS service TLS endpoints",
+          "must": [
+            "Only the named destination and port are permitted"
+          ]
+        }
+      },
+      "Properties": {
+        "GroupId": {
+          "Ref": "WorkerSecurityGroup"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 443,
+        "ToPort": 443,
+        "DestinationSecurityGroupId": {
+          "Ref": "EndpointSecurityGroup"
+        },
+        "Description": "Private AWS service TLS endpoints"
+      }
+    },
+    "VpcLinkAlbIngress": {
+      "Type": "AWS::EC2::SecurityGroupIngress",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Future API Gateway VPC Link to internal TLS listener",
+          "must": [
+            "Only the named source may initiate this connection"
+          ]
+        }
+      },
+      "Properties": {
+        "GroupId": {
+          "Ref": "AlbSecurityGroup"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 443,
+        "ToPort": 443,
+        "SourceSecurityGroupId": {
+          "Ref": "VpcLinkSecurityGroup"
+        },
+        "Description": "Future API Gateway VPC Link to internal TLS listener"
+      }
+    },
+    "VpcLinkAlbEgress": {
+      "Type": "AWS::EC2::SecurityGroupEgress",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Future API Gateway VPC Link to internal TLS listener",
+          "must": [
+            "Only the named destination and port are permitted"
+          ]
+        }
+      },
+      "Properties": {
+        "GroupId": {
+          "Ref": "VpcLinkSecurityGroup"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 443,
+        "ToPort": 443,
+        "DestinationSecurityGroupId": {
+          "Ref": "AlbSecurityGroup"
+        },
+        "Description": "Future API Gateway VPC Link to internal TLS listener"
+      }
+    },
+    "VpnAlbIngress": {
+      "Type": "AWS::EC2::SecurityGroupIngress",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Certificate-authenticated operators reach internal TLS listener only",
+          "must": [
+            "Only the named source may initiate this connection"
+          ]
+        }
+      },
+      "Properties": {
+        "GroupId": {
+          "Ref": "AlbSecurityGroup"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 443,
+        "ToPort": 443,
+        "SourceSecurityGroupId": {
+          "Ref": "VpnSecurityGroup"
+        },
+        "Description": "Certificate-authenticated operators reach internal TLS listener only"
+      }
+    },
+    "VpnAlbEgress": {
+      "Type": "AWS::EC2::SecurityGroupEgress",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Certificate-authenticated operators reach internal TLS listener only",
+          "must": [
+            "Only the named destination and port are permitted"
+          ]
+        }
+      },
+      "Properties": {
+        "GroupId": {
+          "Ref": "VpnSecurityGroup"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 443,
+        "ToPort": 443,
+        "DestinationSecurityGroupId": {
+          "Ref": "AlbSecurityGroup"
+        },
+        "Description": "Certificate-authenticated operators reach internal TLS listener only"
+      }
+    },
+    "AlbApiIngress": {
+      "Type": "AWS::EC2::SecurityGroupIngress",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Future ALB target and liveness connection to API container",
+          "must": [
+            "Only the named source may initiate this connection"
+          ]
+        }
+      },
+      "Properties": {
+        "GroupId": {
+          "Ref": "ApiSecurityGroup"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 8000,
+        "ToPort": 8000,
+        "SourceSecurityGroupId": {
+          "Ref": "AlbSecurityGroup"
+        },
+        "Description": "Future ALB target and liveness connection to API container"
+      }
+    },
+    "AlbApiEgress": {
+      "Type": "AWS::EC2::SecurityGroupEgress",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Future ALB target and liveness connection to API container",
+          "must": [
+            "Only the named destination and port are permitted"
+          ]
+        }
+      },
+      "Properties": {
+        "GroupId": {
+          "Ref": "AlbSecurityGroup"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 8000,
+        "ToPort": 8000,
+        "DestinationSecurityGroupId": {
+          "Ref": "ApiSecurityGroup"
+        },
+        "Description": "Future ALB target and liveness connection to API container"
+      }
+    },
+    "WorkerPublicHttps": {
+      "Type": "AWS::EC2::SecurityGroupEgress",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Integrated crawler must fetch public HTTPS sources",
+          "must": [
+            "No other public worker ports; application validates DNS, address and every redirect before fetch"
+          ]
+        }
+      },
+      "Properties": {
+        "GroupId": {
+          "Ref": "WorkerSecurityGroup"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 443,
+        "ToPort": 443,
+        "CidrIp": "0.0.0.0/0",
+        "Description": "Validated public HTTPS crawling via NAT; SSRF checks required in worker"
+      }
+    },
+    "BedrockRuntimeEndpoint": {
+      "Type": "AWS::EC2::VPCEndpoint",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Private service access from primary AZ; not an HA endpoint deployment",
+          "must": [
+            "No credentials in endpoint policies; task-role resource scoping is still required"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "VpcEndpointType": "Interface",
+        "ServiceName": {
+          "Fn::Sub": "com.amazonaws.${AWS::Region}.bedrock-runtime"
+        },
+        "PrivateDnsEnabled": true,
+        "SubnetIds": [
+          {
+            "Ref": "AppSubnetA"
+          }
+        ],
+        "SecurityGroupIds": [
+          {
+            "Ref": "EndpointSecurityGroup"
+          }
+        ],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": "*",
+              "Action": [
+                "bedrock:InvokeModel",
+                "bedrock:InvokeModelWithResponseStream"
+              ],
+              "Resource": [
+                {
+                  "Fn::Sub": "arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/*"
+                },
+                {
+                  "Fn::Sub": "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*"
+                }
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:PrincipalAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "BedrockEndpoint": {
+      "Type": "AWS::EC2::VPCEndpoint",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Private service access from primary AZ; not an HA endpoint deployment",
+          "must": [
+            "No credentials in endpoint policies; task-role resource scoping is still required"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "VpcEndpointType": "Interface",
+        "ServiceName": {
+          "Fn::Sub": "com.amazonaws.${AWS::Region}.bedrock"
+        },
+        "PrivateDnsEnabled": true,
+        "SubnetIds": [
+          {
+            "Ref": "AppSubnetA"
+          }
+        ],
+        "SecurityGroupIds": [
+          {
+            "Ref": "EndpointSecurityGroup"
+          }
+        ],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": "*",
+              "Action": [
+                "bedrock:GetFoundationModel",
+                "bedrock:ListFoundationModels"
+              ],
+              "Resource": [
+                "*"
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:PrincipalAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "SecretsEndpoint": {
+      "Type": "AWS::EC2::VPCEndpoint",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Private service access from primary AZ; not an HA endpoint deployment",
+          "must": [
+            "No credentials in endpoint policies; task-role resource scoping is still required"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "VpcEndpointType": "Interface",
+        "ServiceName": {
+          "Fn::Sub": "com.amazonaws.${AWS::Region}.secretsmanager"
+        },
+        "PrivateDnsEnabled": true,
+        "SubnetIds": [
+          {
+            "Ref": "AppSubnetA"
+          }
+        ],
+        "SecurityGroupIds": [
+          {
+            "Ref": "EndpointSecurityGroup"
+          }
+        ],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": "*",
+              "Action": [
+                "secretsmanager:GetSecretValue"
+              ],
+              "Resource": [
+                {
+                  "Fn::Sub": "arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:*"
+                }
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:PrincipalAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "EcrApiEndpoint": {
+      "Type": "AWS::EC2::VPCEndpoint",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Private service access from primary AZ; not an HA endpoint deployment",
+          "must": [
+            "No credentials in endpoint policies; task-role resource scoping is still required"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "VpcEndpointType": "Interface",
+        "ServiceName": {
+          "Fn::Sub": "com.amazonaws.${AWS::Region}.ecr.api"
+        },
+        "PrivateDnsEnabled": true,
+        "SubnetIds": [
+          {
+            "Ref": "AppSubnetA"
+          }
+        ],
+        "SecurityGroupIds": [
+          {
+            "Ref": "EndpointSecurityGroup"
+          }
+        ],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": "*",
+              "Action": [
+                "ecr:GetAuthorizationToken",
+                "ecr:BatchGetImage",
+                "ecr:GetDownloadUrlForLayer",
+                "ecr:BatchCheckLayerAvailability"
+              ],
+              "Resource": [
+                "*"
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:PrincipalAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "EcrDkrEndpoint": {
+      "Type": "AWS::EC2::VPCEndpoint",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Private service access from primary AZ; not an HA endpoint deployment",
+          "must": [
+            "No credentials in endpoint policies; task-role resource scoping is still required"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "VpcEndpointType": "Interface",
+        "ServiceName": {
+          "Fn::Sub": "com.amazonaws.${AWS::Region}.ecr.dkr"
+        },
+        "PrivateDnsEnabled": true,
+        "SubnetIds": [
+          {
+            "Ref": "AppSubnetA"
+          }
+        ],
+        "SecurityGroupIds": [
+          {
+            "Ref": "EndpointSecurityGroup"
+          }
+        ],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": "*",
+              "Action": [
+                "ecr:GetAuthorizationToken",
+                "ecr:BatchGetImage",
+                "ecr:GetDownloadUrlForLayer",
+                "ecr:BatchCheckLayerAvailability"
+              ],
+              "Resource": [
+                "*"
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:PrincipalAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "LogsEndpoint": {
+      "Type": "AWS::EC2::VPCEndpoint",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Private service access from primary AZ; not an HA endpoint deployment",
+          "must": [
+            "No credentials in endpoint policies; task-role resource scoping is still required"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "VpcEndpointType": "Interface",
+        "ServiceName": {
+          "Fn::Sub": "com.amazonaws.${AWS::Region}.logs"
+        },
+        "PrivateDnsEnabled": true,
+        "SubnetIds": [
+          {
+            "Ref": "AppSubnetA"
+          }
+        ],
+        "SecurityGroupIds": [
+          {
+            "Ref": "EndpointSecurityGroup"
+          }
+        ],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": "*",
+              "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+              ],
+              "Resource": [
+                {
+                  "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:*"
+                }
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:PrincipalAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "S3Endpoint": {
+      "Type": "AWS::EC2::VPCEndpoint",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Tenant-keyed object access plus read-only ECR image layer downloads",
+          "must": [
+            "No bucket-wide object wildcard; tenant-specific task-role constraints required before runtime use"
+          ]
+        }
+      },
+      "Properties": {
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "VpcEndpointType": "Gateway",
+        "ServiceName": {
+          "Fn::Sub": "com.amazonaws.${AWS::Region}.s3"
+        },
+        "RouteTableIds": [
+          {
+            "Ref": "AppRoutesA"
+          },
+          {
+            "Ref": "AppRoutesB"
+          }
+        ],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": "*",
+              "Action": [
+                "s3:GetObject",
+                "s3:PutObject",
+                "s3:DeleteObject"
+              ],
+              "Resource": [
+                {
+                  "Fn::Sub": "${ApplicationBucketArn}/tenants/*"
+                }
+              ],
+              "Condition": {
+                "StringEquals": {
+                  "aws:PrincipalAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                }
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Principal": "*",
+              "Action": [
+                "s3:ListBucket"
+              ],
+              "Resource": {
+                "Ref": "ApplicationBucketArn"
+              },
+              "Condition": {
+                "StringLike": {
+                  "s3:prefix": [
+                    "tenants/*"
+                  ]
+                },
+                "StringEquals": {
+                  "aws:PrincipalAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                }
+              }
+            },
+            {
+              "Effect": "Allow",
+              "Principal": "*",
+              "Action": [
+                "s3:GetObject"
+              ],
+              "Resource": [
+                {
+                  "Fn::Sub": "arn:${AWS::Partition}:s3:::prod-${AWS::Region}-starport-layer-bucket/*"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "S3HttpsEgress": {
+      "Type": "AWS::EC2::SecurityGroupEgress",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "S3 gateway endpoints use prefix lists, not endpoint security groups",
+          "must": [
+            "Do not replace with all-internet egress"
+          ]
+        }
+      },
+      "Properties": {
+        "GroupId": {
+          "Ref": "ApiSecurityGroup"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 443,
+        "ToPort": 443,
+        "DestinationPrefixListId": {
+          "Ref": "S3PrefixListId"
+        },
+        "Description": "S3 TLS through regional gateway endpoint"
+      }
+    },
+    "WorkerS3HttpsEgress": {
+      "Type": "AWS::EC2::SecurityGroupEgress",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Support worker artifacts and ECR layers through the S3 endpoint",
+          "must": [
+            "Bucket/tenant permissions remain IAM enforced"
+          ]
+        }
+      },
+      "Properties": {
+        "GroupId": {
+          "Ref": "WorkerSecurityGroup"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 443,
+        "ToPort": 443,
+        "DestinationPrefixListId": {
+          "Ref": "S3PrefixListId"
+        },
+        "Description": "S3 TLS through regional gateway endpoint"
+      }
+    },
+    "VpnLogs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Encrypted, retained audit logs for operator VPN sessions",
+          "must": [
+            "No credentials or certificate key material in logs"
+          ]
+        }
+      },
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/academian/${AWS::StackName}/vpn"
+        },
+        "RetentionInDays": 30,
+        "KmsKeyId": {
+          "Ref": "LogKmsKeyArn"
+        }
+      },
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain"
+    },
+    "VpnLogStream": {
+      "Type": "AWS::Logs::LogStream",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "VPN connection logging sink",
+          "must": [
+            "Restrict operational access; logs contain connection metadata"
+          ]
+        }
+      },
+      "Properties": {
+        "LogGroupName": {
+          "Ref": "VpnLogs"
+        }
+      }
+    },
+    "ClientVpn": {
+      "Type": "AWS::EC2::ClientVpnEndpoint",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Operator access with existing ACM certificates; one target network association",
+          "must": [
+            "No public DB access; authorization restricted to app subnets; certificate lifecycle is an operator prerequisite"
+          ]
+        }
+      },
+      "Properties": {
+        "Description": {
+          "Fn::Sub": "${AWS::StackName} operator VPN; no tenant permissions implied"
+        },
+        "ClientCidrBlock": {
+          "Ref": "VpnClientCidr"
+        },
+        "VpcId": {
+          "Ref": "Vpc"
+        },
+        "ServerCertificateArn": {
+          "Ref": "VpnServerCertificateArn"
+        },
+        "AuthenticationOptions": [
+          {
+            "Type": "certificate-authentication",
+            "MutualAuthentication": {
+              "ClientRootCertificateChainArn": {
+                "Ref": "VpnClientRootCertificateArn"
+              }
+            }
+          }
+        ],
+        "ConnectionLogOptions": {
+          "Enabled": true,
+          "CloudwatchLogGroup": {
+            "Ref": "VpnLogs"
+          },
+          "CloudwatchLogStream": {
+            "Ref": "VpnLogStream"
+          }
+        },
+        "SecurityGroupIds": [
+          {
+            "Ref": "VpnSecurityGroup"
+          }
+        ],
+        "SplitTunnel": true,
+        "TransportProtocol": "udp",
+        "VpnPort": 443,
+        "DnsServers": [
+          {
+            "Fn::Join": [
+              ".",
+              [
+                {
+                  "Fn::Select": [
+                    0,
+                    {
+                      "Fn::Split": [
+                        ".",
+                        {
+                          "Ref": "VpcCidr"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "Fn::Select": [
+                    1,
+                    {
+                      "Fn::Split": [
+                        ".",
+                        {
+                          "Ref": "VpcCidr"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "0",
+                "2"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "VpnAssociation": {
+      "Type": "AWS::EC2::ClientVpnTargetNetworkAssociation",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Associate the regional VPN service with the one public subnet",
+          "must": [
+            "No second association or VPN failover"
+          ]
+        }
+      },
+      "Properties": {
+        "ClientVpnEndpointId": {
+          "Ref": "ClientVpn"
+        },
+        "SubnetId": {
+          "Ref": "PublicSubnetA"
+        }
+      }
+    },
+    "AppSubnetAVpnAuthorization": {
+      "Type": "AWS::EC2::ClientVpnAuthorizationRule",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Mutual-certificate clients can reach the app networks, not the data tier",
+          "must": [
+            "Network authorization is not application or tenant authorization"
+          ]
+        }
+      },
+      "Properties": {
+        "ClientVpnEndpointId": {
+          "Ref": "ClientVpn"
+        },
+        "TargetNetworkCidr": {
+          "Fn::Select": [
+            1,
+            {
+              "Fn::Cidr": [
+                {
+                  "Ref": "VpcCidr"
+                },
+                5,
+                12
+              ]
+            }
+          ]
+        },
+        "AuthorizeAllGroups": true,
+        "Description": "Certificate holders may route to app tier only; security groups restrict reachable services"
+      },
+      "DependsOn": "VpnAssociation"
+    },
+    "AppSubnetBVpnAuthorization": {
+      "Type": "AWS::EC2::ClientVpnAuthorizationRule",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Mutual-certificate clients can reach the app networks, not the data tier",
+          "must": [
+            "Network authorization is not application or tenant authorization"
+          ]
+        }
+      },
+      "Properties": {
+        "ClientVpnEndpointId": {
+          "Ref": "ClientVpn"
+        },
+        "TargetNetworkCidr": {
+          "Fn::Select": [
+            2,
+            {
+              "Fn::Cidr": [
+                {
+                  "Ref": "VpcCidr"
+                },
+                5,
+                12
+              ]
+            }
+          ]
+        },
+        "AuthorizeAllGroups": true,
+        "Description": "Certificate holders may route to app tier only; security groups restrict reachable services"
+      },
+      "DependsOn": "VpnAssociation"
+    },
+    "VpnDnsAuthorization": {
+      "Type": "AWS::EC2::ClientVpnAuthorizationRule",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Resolve private application hostnames using the VPC resolver",
+          "must": [
+            "This does not authorize the rest of the public subnet"
+          ]
+        }
+      },
+      "Properties": {
+        "ClientVpnEndpointId": {
+          "Ref": "ClientVpn"
+        },
+        "TargetNetworkCidr": {
+          "Fn::Join": [
+            "",
+            [
+              {
+                "Fn::Join": [
+                  ".",
+                  [
+                    {
+                      "Fn::Select": [
+                        0,
+                        {
+                          "Fn::Split": [
+                            ".",
+                            {
+                              "Ref": "VpcCidr"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "Fn::Select": [
+                        1,
+                        {
+                          "Fn::Split": [
+                            ".",
+                            {
+                              "Ref": "VpcCidr"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "0",
+                    "2"
+                  ]
+                ]
+              },
+              "/32"
+            ]
+          ]
+        },
+        "AuthorizeAllGroups": true,
+        "Description": "VPC resolver only for private application DNS"
+      },
+      "DependsOn": "VpnAssociation"
+    },
+    "VpnDnsTcp": {
+      "Type": "AWS::EC2::SecurityGroupEgress",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Explicit operator DNS path",
+          "must": [
+            "No general public DNS egress"
+          ]
+        }
+      },
+      "Properties": {
+        "GroupId": {
+          "Ref": "VpnSecurityGroup"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 53,
+        "ToPort": 53,
+        "CidrIp": {
+          "Fn::Join": [
+            "",
+            [
+              {
+                "Fn::Join": [
+                  ".",
+                  [
+                    {
+                      "Fn::Select": [
+                        0,
+                        {
+                          "Fn::Split": [
+                            ".",
+                            {
+                              "Ref": "VpcCidr"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "Fn::Select": [
+                        1,
+                        {
+                          "Fn::Split": [
+                            ".",
+                            {
+                              "Ref": "VpcCidr"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "0",
+                    "2"
+                  ]
+                ]
+              },
+              "/32"
+            ]
+          ]
+        },
+        "Description": "VPC resolver DNS only"
+      }
+    },
+    "VpnDnsUdp": {
+      "Type": "AWS::EC2::SecurityGroupEgress",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Explicit operator DNS path",
+          "must": [
+            "No general public DNS egress"
+          ]
+        }
+      },
+      "Properties": {
+        "GroupId": {
+          "Ref": "VpnSecurityGroup"
+        },
+        "IpProtocol": "udp",
+        "FromPort": 53,
+        "ToPort": 53,
+        "CidrIp": {
+          "Fn::Join": [
+            "",
+            [
+              {
+                "Fn::Join": [
+                  ".",
+                  [
+                    {
+                      "Fn::Select": [
+                        0,
+                        {
+                          "Fn::Split": [
+                            ".",
+                            {
+                              "Ref": "VpcCidr"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "Fn::Select": [
+                        1,
+                        {
+                          "Fn::Split": [
+                            ".",
+                            {
+                              "Ref": "VpcCidr"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "0",
+                    "2"
+                  ]
+                ]
+              },
+              "/32"
+            ]
+          ]
+        },
+        "Description": "VPC resolver DNS only"
+      }
+    }
+  },
+  "Outputs": {
+    "VpcId": {
+      "Value": {
+        "Ref": "Vpc"
+      },
+      "Description": "VPC for future services"
+    },
+    "PrimaryAppSubnetId": {
+      "Value": {
+        "Ref": "AppSubnetA"
+      },
+      "Description": "Only subnet for future API/worker tasks"
+    },
+    "AlbSubnetIds": {
+      "Value": {
+        "Fn::Join": [
+          ",",
+          [
+            {
+              "Ref": "AppSubnetA"
+            },
+            {
+              "Ref": "AppSubnetB"
+            }
+          ]
+        ]
+      },
+      "Description": "Two-AZ ALB subnets; no extra app tasks"
+    },
+    "DatabaseSubnetGroupName": {
+      "Value": {
+        "Ref": "DatabaseSubnetGroup"
+      },
+      "Description": "Subnet group for the future single-AZ DB"
+    },
+    "PrimaryAvailabilityZone": {
+      "Value": {
+        "Ref": "PrimaryAvailabilityZone"
+      },
+      "Description": "Required placement for application tasks and DB instance"
+    },
+    "ApiSecurityGroupId": {
+      "Value": {
+        "Ref": "ApiSecurityGroup"
+      },
+      "Description": "Api security group for future resources"
+    },
+    "WorkerSecurityGroupId": {
+      "Value": {
+        "Ref": "WorkerSecurityGroup"
+      },
+      "Description": "Worker security group for future resources"
+    },
+    "DatabaseSecurityGroupId": {
+      "Value": {
+        "Ref": "DatabaseSecurityGroup"
+      },
+      "Description": "Database security group for future resources"
+    },
+    "EndpointSecurityGroupId": {
+      "Value": {
+        "Ref": "EndpointSecurityGroup"
+      },
+      "Description": "Endpoint security group for future resources"
+    },
+    "AlbSecurityGroupId": {
+      "Value": {
+        "Ref": "AlbSecurityGroup"
+      },
+      "Description": "Alb security group for future resources"
+    },
+    "VpcLinkSecurityGroupId": {
+      "Value": {
+        "Ref": "VpcLinkSecurityGroup"
+      },
+      "Description": "VpcLink security group for future resources"
+    },
+    "VpnSecurityGroupId": {
+      "Value": {
+        "Ref": "VpnSecurityGroup"
+      },
+      "Description": "Vpn security group for future resources"
+    },
+    "ClientVpnEndpointId": {
+      "Value": {
+        "Ref": "ClientVpn"
+      },
+      "Description": "Operator VPN endpoint; configure existing certificates before deployment"
+    }
+  }
+}

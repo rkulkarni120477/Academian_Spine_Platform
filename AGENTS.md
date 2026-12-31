@@ -20,7 +20,7 @@ Stride CRE / USMO Spine Platform: AI-assisted generation, SME review, and export
 - Product requirements, workflows, status lifecycle, and invariants: `docs/Spine-Platform-PRD.md`.
 - Frontend (React + Next.js): `frontend/`, to be created.
 - Backend (FastAPI, agent logic): `backend/`, to be created.
-- Architecture and stack trade-offs: consult Winston (`bmad-agent-architect`). Record each decision in `docs/adr/` once that folder exists.
+- Architecture and stack trade-offs: consult `docs/architecture/`. Record each decision in `docs/adr/`.
 - Local environment variables: see `.env.example`, to be created.
 
 ## Running and verifying

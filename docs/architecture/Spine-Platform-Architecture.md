@@ -8,7 +8,7 @@ updated: 2026-12-28
 mode: freeform
 sources:
   - ../Spine-Platform-PRD.md
-  - ../../_bmad-output/research-existing-spine-application-discovery/research-existing-spine-application-discovery.md
+  - ../project-history/research-existing-spine-application-discovery/research-existing-spine-application-discovery.md
 companions:
   - ../adr/ADR-001-modular-monolith.md
   - ../adr/ADR-002-tenant-isolation.md
@@ -39,7 +39,7 @@ companions:
 
 ## Context and inherited invariants
 
-This document is the proposed build contract for the single Academian Spine Platform application. It derives product behavior from the [Spine Platform PRD](../Spine-Platform-PRD.md) and the [Phase 1 discovery report](../../_bmad-output/research-existing-spine-application-discovery/research-existing-spine-application-discovery.md). The PRD is a reverse-engineered description of the reference application; adopted ADRs record the approved platform overrides.
+This document is the proposed build contract for the single Academian Spine Platform application. It derives product behavior from the [Spine Platform PRD](../Spine-Platform-PRD.md) and the [Phase 1 discovery report](../project-history/research-existing-spine-application-discovery/research-existing-spine-application-discovery.md). The PRD is a reverse-engineered description of the reference application; adopted ADRs record the approved platform overrides.
 
 The repository has no initiative ticket tree or parent architecture spine. The product PRD sets a 600-second K12 genesis-generation budget but no numeric throughput target, general API latency SLO, per-tenant inference budget, or agent-evaluation pass threshold. The architecture preserves the 600-second bound and does not invent other numeric targets. The product owner must set missing budgets before a production performance or spend gate can pass.
 

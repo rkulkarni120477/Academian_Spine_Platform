@@ -1,0 +1,83 @@
+name: academian-spine-platform
+
+services:
+  frontend:
+    image: academian-spine-frontend:local
+    build:
+      context: ./frontend
+    ports:
+      - "127.0.0.1:3000:8080"
+    networks: [edge]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: "no"
+
+  api:
+    image: academian-spine-backend:local
+    build:
+      context: ./backend
+    environment:
+      SPINE_DATABASE_SECRET_ARN: ${SPINE_DATABASE_SECRET_ARN:-}
+    ports:
+      - "127.0.0.1:8000:8000"
+    networks: [edge, application, data]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: "no"
+
+  worker:
+    image: academian-spine-backend:local
+    build:
+      context: ./backend
+    command: [python, -m, spine_platform.worker]
+    environment:
+      SPINE_DATABASE_SECRET_ARN: ${SPINE_DATABASE_SECRET_ARN:-}
+    networks: [application, data]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, python, -m, spine_platform.worker, --check]
+      interval: 15s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
+    restart: "no"
+
+  postgres:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: spine_local_owner
+      POSTGRES_DB: spine
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U spine_local_owner -d spine]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    security_opt: [no-new-privileges:true]
+    restart: "no"
+
+networks:
+  edge:
+    internal: true
+  application:
+    internal: true
+  data:
+    internal: true
+
+volumes:
+  postgres_data:
+
+secrets:
+  postgres_password:
+    file: ${SPINE_POSTGRES_PASSWORD_FILE:?Set SPINE_POSTGRES_PASSWORD_FILE to an existing local secret file}

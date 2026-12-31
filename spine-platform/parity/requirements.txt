@@ -1,0 +1,14 @@
+# Versions present in the verified local Python 3.11 baseline environment.
+pytest==8.3.5
+openpyxl==3.1.5
+fastapi==0.115.12
+pydantic-settings==2.8.1
+sqlalchemy==2.0.40
+boto3==1.43.104
+PyJWT==2.10.1
+bcrypt==4.2.1
+python-multipart==0.0.32
+pypdf==5.4.0
+httpx==0.28.1
+email-validator==2.2.0
+loguru==0.7.3
