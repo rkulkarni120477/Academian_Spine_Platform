@@ -21,7 +21,7 @@ from sqlalchemy.engine import Engine
 
 from spine_platform.db.session import TenantContext, TenantSession
 
-JOB_KINDS = frozenset({"CRAWL_SOURCE"})
+JOB_KINDS = frozenset({"CRAWL_SOURCE", "GENERATE_SPINE"})
 DEFAULT_MAX_ATTEMPTS = 5
 BASE_BACKOFF_SECONDS = 30
 MAX_BACKOFF_SECONDS = 900
@@ -171,7 +171,7 @@ def read_job(engine: Engine, tenant_id: uuid.UUID, job_id: uuid.UUID) -> dict[st
         row = (
             session.execute(
                 sa.text(
-                    "SELECT id, status, attempts, max_attempts, last_error, result, kind "
+                    "SELECT id, status, attempts, max_attempts, last_error, result, kind, payload "
                     "FROM job_queue WHERE id = :id"
                 ),
                 {"id": job_id},

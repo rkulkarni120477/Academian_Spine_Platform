@@ -124,9 +124,10 @@
   },
   {
     "code": "reviews.list_assigned",
-    "description": "List assigned reviews",
+    "description": "Review queue: SME_REVIEWER sees assigned versions, ADMIN sees all (reference route rule)",
     "roles": [
-      "SME_REVIEWER"
+      "SME_REVIEWER",
+      "ADMIN"
     ]
   },
   {
@@ -254,6 +255,22 @@
     "description": "Approve or reject version concepts and catalog alignments as the assigned SME during IN_REVIEW",
     "roles": [
       "SME_REVIEWER"
+    ]
+  },
+  {
+    "code": "approvals.read",
+    "description": "List agent proposals. CREATOR: owned spines. ADMIN: all.",
+    "roles": [
+      "CREATOR",
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "approvals.decide",
+    "description": "Approve an agent proposal by exact change. CREATOR: owned spines. ADMIN: all.",
+    "roles": [
+      "CREATOR",
+      "ADMIN"
     ]
   }
 ]

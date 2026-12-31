@@ -48,6 +48,8 @@ class FetchResult:
     final_url: str
     body_bytes: int
     redirects: int
+    content_type: str = ""
+    body: bytes = b""
 
 
 def system_resolver(host: str) -> list[str]:
@@ -122,16 +124,21 @@ def fetch_public_https(
                         raise UnsafeTargetError("redirect without a location")
                     current = urljoin(current, location)
                     continue
-                size = 0
+                buffer = bytearray()
                 for chunk in response.iter_bytes():
-                    size += len(chunk)
-                    if size > MAX_BYTES:
+                    buffer.extend(chunk)
+                    if len(buffer) > MAX_BYTES:
                         raise UnsafeTargetError("response exceeds the size limit")
                 return FetchResult(
                     status_code=response.status_code,
                     final_url=current,
-                    body_bytes=size,
+                    body_bytes=len(buffer),
                     redirects=hop,
+                    content_type=response.headers.get("content-type", "")
+                    .split(";")[0]
+                    .strip()
+                    .lower(),
+                    body=bytes(buffer),
                 )
         raise TooManyRedirectsError("too many redirects")
     finally:

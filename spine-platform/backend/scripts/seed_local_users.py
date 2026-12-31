@@ -45,6 +45,7 @@ def accounts(env: dict[str, str]) -> list[tuple[str, str, str]]:
     admin_email = env["BOOTSTRAP_ADMIN_EMAIL"]
     return [
         (admin_email, "Local Admin", "ADMIN"),
+        ("rkulkarni@academian.com", "R Kulkarni", "ADMIN"),
         (f"creator@{TEST_DOMAIN}", "Local Creator", "CREATOR"),
         (f"sme@{TEST_DOMAIN}", "Local SME Reviewer", "SME_REVIEWER"),
         (f"viewer@{TEST_DOMAIN}", "Local Viewer", "VIEWER"),

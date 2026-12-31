@@ -425,3 +425,97 @@ hides the rows from a role with no tenant context); unknown task and missing cha
 a graph proposal cannot commit without a human approval.
 
 Status: full backend suite 295 passed. Ruff check and format clean.
+
+## Phase E slice 5: spine authoring routes (rows, clone, validation, audit)
+
+Routes added: `POST .../versions/{v}/rows`, `PATCH .../versions/{v}/rows/{row_id}`,
+`POST .../versions/{v}/clone`, `GET .../versions/{v}/validation`, `GET .../versions/{v}/audit`.
+Service: `backend/src/spine_platform/spines/authoring.py`. Tests: `backend/tests/test_spine_authoring_api.py` (12).
+
+Deviations from the reference `authoring.py` and `review.py`:
+- **Concurrency token:** the reference uses a per-row revision. The target uses
+  `spine_versions.content_revision`, which increments on every row write. A stale token gets 409.
+  Rows have no revision column. This is coarser: any write invalidates other editors' tokens for the version.
+- **Duplicate Course_ID_National:** checked in the service. The database has no unique constraint on it.
+- **Columns:** row writes accept the 14 national columns only. Reference accepts the 233-column CRE profile.
+- **Clone:** `spine_versions` has no parent column, so the source version is recorded in
+  `change_summary` text only. Clone copies the national and CRE-profile content columns, not enrichment state.
+- **Audit listing:** returns `actor_id`, not the email. The reference joins to users. The join
+  was dropped because the API role's RLS on `users` was not verified.
+- **Validation:** the mechanical check covers the 14 national columns only (see slice 4).
+- **Roles:** writes and clone are CREATOR (owned spines) and ADMIN. Viewer and SME are refused (403).
+  Validation is CREATOR, SME_REVIEWER, ADMIN. Audit is CREATOR (owned) and ADMIN.
+- **New capabilities:** `spines.validate` and `spines.audit_read` added to `auth/capabilities.json`.
+- **Editable statuses:** DRAFT, GENERATED, CHANGES_REQUESTED. APPROVED and PUBLISHED return 409.
+  The database trigger (migration 0002 and 0007) also freezes those rows.
+
+## Local login: seed account for the project owner
+
+`rkulkarni@academian.com` is seeded as ADMIN in the local tenant. Password is in the gitignored
+`backend/.localdb/seed-passwords.txt`. Local development only. Not for any shared environment.
+
+## Frontend: sign-in page theme
+
+Centred card on a light background, with visible focus rings and a full-width primary button.
+Styles are scoped under `.login-card` and `.login-form` in `frontend/app/globals.css`. Logic is unchanged.
+
+## Phase E slice 6: source library and spine bindings
+
+Decision (user, this session): use the reference code's library model, not the legacy crawl-revision model.
+
+Migration `0008_library_sources`:
+- Drops the legacy `library_sources`, `library_source_revisions` and `spine_library_bindings` tables.
+  The migration refuses to run if any of them has rows. The local database had none.
+- Creates `library_sources` (text or URL, immutable, forced RLS, tenant composite key) and
+  `spine_source_bindings` (composite foreign keys to spines and library sources).
+- Adds `uq_spines_tenant_id` on `spines (tenant_id, id)` if missing.
+- Grants the API role SELECT and INSERT only. No UPDATE or DELETE, so library rows are immutable.
+
+Routes: `POST /api/v1/library/text`, `POST /api/v1/library/url`, `GET /api/v1/library`,
+`GET /api/v1/library/{id}`, `POST /api/v1/spines/{id}/sources`, `GET /api/v1/spines/{id}/sources`.
+Service: `spines/library.py`. Text helpers: `sources/text.py`. Tests: `tests/test_spine_library_api.py` (9).
+
+Deviations from the reference:
+- **HTTPS only** for URL sources. The reference also allowed plain HTTP. Decided in the crawl discussion.
+- **Guard change:** `crawl/guard.py` `FetchResult` now carries the bounded body and content type.
+  The crawl worker ignores both new fields, so its behaviour is unchanged.
+- **Fetch location:** URL fetch runs in the API process, as in the reference. Moving it to the worker is later.
+- **Audit:** library creation writes an audit event with action `library_create`, as the reference does.
+
+## Phase E slice 7: generation in the worker
+
+Routes: `POST /api/v1/spines/{id}/generation-jobs` (202, queued), `GET /api/v1/generation-jobs/{id}`.
+Code: `generation/pipeline.py` (prompt, parse, normalise, validate: no database), `generation/service.py`
+(request, run, read), `worker.py` (dispatches `GENERATE_SPINE` with a provider).
+Migrations: 0009 (worker grants), 0010 (queue kind), 0011 (worker UPDATE on `spine_versions.change_summary`
+only, for row locks), 0012 (composite user keys on library tables).
+Tests: `test_generation_pipeline.py` (9), `test_generation_api.py` (7). Related suites: 75 passed.
+
+Deviations from the reference `generation/jobs.py`, `runner.py` and `generation_graph.py`:
+- **No model provider yet.** `UnconfiguredProvider` fails closed. A Bedrock adapter needs your approval.
+  Tests use a fake provider.
+- **LangGraph wrapper deferred to Phase F.** The validation steps are plain functions here, so
+  the worker does not depend on the agent layer.
+- **No GENERATING state.** The reference inserts GENERATING, then DRAFT. The target inserts DRAFT in the
+  same transaction. The status trigger blocks runtime writes to DRAFT.
+- **No checkpoint.** The reference saves the raw model reply for retries. The target calls the model again.
+- **Retries.** The reference marks "no valid rows" and missing inputs as terminal. The target retries
+  them through the queue, up to its attempt limit. Errors stored are sanitised.
+- **Job reads.** Requester or ADMIN only, as the reference. VIEWER gets 404 for another user's job.
+- **Advisory lock.** Version numbering uses `pg_advisory_xact_lock` on the spine, not `SELECT ... FOR UPDATE`.
+- **Schema guard.** `REPLACED_LIBRARY_TABLES` is excluded from the legacy tenant table list, because
+  migration 0008 replaced those tables. Their replacements are tested in `test_spine_library_api.py`.
+- **Queue read.** `read_job` now returns the payload, so the requester check can run.
+
+## Phase E slice 8: review queue and user directory
+
+Routes: `GET /api/v1/reviews/queue`, `GET /api/v1/directory/users?role=&include_inactive=`.
+Service: `spines/reviews.py`. Tests: `backend/tests/test_reviews_api.py` (7 passed). Related suites: 99 passed.
+
+Deviations and open questions:
+- **Queue for ADMIN: OPEN QUESTION.** The reference route allows SME_REVIEWER and ADMIN. The reference's
+  own capability golden (`parity/golden/contract.json`) gives ADMIN no `reviews.list_assigned`. The target
+  follows the golden (SME_REVIEWER only), which fails closed. Decide which rule is correct.
+- **submitted_at:** the target has no column for it. It comes from the latest `submit_for_review` audit event.
+- **Directory role filter:** compares the membership role as text. Inactive users are returned only to ADMIN.
+- **Directory fields:** id, name, email, role, is_active. No credential columns are selected.

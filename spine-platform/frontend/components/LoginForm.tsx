@@ -30,6 +30,7 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
 
   return (
     <form
+      className="login-form"
       onSubmit={handleSubmit}
       aria-describedby={error ? "login-error" : undefined}
     >
@@ -61,7 +62,7 @@ export function LoginForm({ onSubmit }: LoginFormProps) {
       <div id="login-error">
         <ErrorMessage message={error} />
       </div>
-      <button type="submit" disabled={busy}>
+      <button type="submit" className="login-submit" disabled={busy}>
         {busy ? "Signing in..." : "Sign in"}
       </button>
     </form>

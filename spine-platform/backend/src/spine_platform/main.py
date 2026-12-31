@@ -18,6 +18,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from spine_platform.agents import approvals as spine_approvals
 from spine_platform.auth.config import AuthConfig
 from spine_platform.auth.local import (
     LocalConfig,
@@ -32,8 +33,11 @@ from spine_platform.auth.service import AuthService, TenantDenied
 from spine_platform.auth.tokens import IdentityUnavailable, InvalidIdentity, TokenVerifier
 from spine_platform.db.session import engine_from_secret
 from spine_platform.export.national import CSV_MEDIA_TYPE
+from spine_platform.generation import service as spine_generation
 from spine_platform.spines import authoring as spine_authoring
 from spine_platform.spines import core as spine_core
+from spine_platform.spines import library as spine_library
+from spine_platform.spines import reviews as spine_reviews
 from spine_platform.spines import transitions as spine_transitions
 from spine_platform.spines.core import CoreActor, CoreError
 from spine_platform.spines.export_service import Actor as SpineActor
@@ -352,6 +356,170 @@ def list_audit_route(request: Request, spine_id: uuid.UUID, version_id: uuid.UUI
     )
 
 
+class TextSourceBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(min_length=1, max_length=255)
+    content: str = Field(min_length=1, max_length=262_144)
+
+
+class UrlSourceBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(min_length=1, max_length=255)
+    url: str = Field(min_length=8, max_length=2048)
+
+
+class BindSourceBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    library_source_id: uuid.UUID
+
+
+@protected("sources.mutate")
+def create_text_source_route(request: Request, body: TextSourceBody):
+    engine = auth_service(request).engine
+    created = _core_call(
+        spine_library.create_text_source, engine, _core_actor(request), body.title, body.content
+    )
+    return JSONResponse(jsonable_encoder(created), status_code=201)
+
+
+@protected("sources.mutate")
+def create_url_source_route(request: Request, body: UrlSourceBody):
+    engine = auth_service(request).engine
+    created = _core_call(
+        spine_library.create_url_source, engine, _core_actor(request), body.title, body.url
+    )
+    return JSONResponse(jsonable_encoder(created), status_code=201)
+
+
+@protected("sources.read")
+def list_library_route(request: Request):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(_core_call(spine_library.list_library, engine, _core_actor(request)))
+    )
+
+
+@protected("sources.read")
+def get_library_source_route(request: Request, source_id: uuid.UUID):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(
+            _core_call(spine_library.get_library_source, engine, _core_actor(request), source_id)
+        )
+    )
+
+
+@protected("sources.mutate")
+def bind_source_route(request: Request, spine_id: uuid.UUID, body: BindSourceBody):
+    engine = auth_service(request).engine
+    bound = _core_call(
+        spine_library.bind_source,
+        engine,
+        _core_actor(request),
+        spine_id,
+        body.library_source_id,
+    )
+    return JSONResponse(jsonable_encoder(bound), status_code=201)
+
+
+@protected("sources.read")
+def list_spine_sources_route(request: Request, spine_id: uuid.UUID):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(
+            _core_call(spine_library.list_bindings, engine, _core_actor(request), spine_id)
+        )
+    )
+
+
+class GenerationRequestBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    library_source_id: uuid.UUID
+
+
+@protected("generation.enqueue")
+def request_generation_route(request: Request, spine_id: uuid.UUID, body: GenerationRequestBody):
+    engine = auth_service(request).engine
+    queued = _core_call(
+        spine_generation.request_generation,
+        engine,
+        _core_actor(request),
+        spine_id,
+        body.library_source_id,
+    )
+    return JSONResponse(jsonable_encoder(queued), status_code=202)
+
+
+@protected("generation.read_status")
+def read_generation_job_route(request: Request, job_id: uuid.UUID):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(
+            _core_call(spine_generation.read_generation_job, engine, _core_actor(request), job_id)
+        )
+    )
+
+
+@protected("reviews.list_assigned")
+def review_queue_route(request: Request):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(_core_call(spine_reviews.list_review_queue, engine, _core_actor(request)))
+    )
+
+
+@protected("users.list_sme_directory")
+def directory_users_route(
+    request: Request, role: str | None = None, include_inactive: bool = False
+):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(
+            _core_call(
+                spine_reviews.list_directory_users,
+                engine,
+                _core_actor(request),
+                role,
+                include_inactive,
+            )
+        )
+    )
+
+
+class ProposalApprovalBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    change: dict
+
+
+@protected("approvals.read")
+def list_approvals_route(request: Request, status_filter: str | None = Query(None, alias="status")):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(
+            _core_call(
+                spine_approvals.list_proposals,
+                engine,
+                _core_actor(request),
+                status_filter,
+            )
+        )
+    )
+
+
+@protected("approvals.decide")
+def approve_proposal_route(request: Request, proposal_id: uuid.UUID, body: ProposalApprovalBody):
+    engine = auth_service(request).engine
+    decided = _core_call(
+        spine_approvals.approve_proposal,
+        engine,
+        human_engine(request),
+        _core_actor(request),
+        proposal_id,
+        body.change,
+    )
+    return JSONResponse(jsonable_encoder(decided))
+
+
 def human_engine(request: Request):
     """Engine for human approval and publication only (spine_human_approver role)."""
     url = os.environ.get("SPINE_HUMAN_DATABASE_URL")
@@ -610,6 +778,30 @@ def create_app(*, service=None) -> FastAPI:
         "/api/v1/spines/{spine_id}/versions/{version_id}/audit",
         list_audit_route,
         methods=["GET"],
+    )
+    application.add_api_route("/api/v1/library/text", create_text_source_route, methods=["POST"])
+    application.add_api_route("/api/v1/library/url", create_url_source_route, methods=["POST"])
+    application.add_api_route("/api/v1/library", list_library_route, methods=["GET"])
+    application.add_api_route(
+        "/api/v1/library/{source_id}", get_library_source_route, methods=["GET"]
+    )
+    application.add_api_route(
+        "/api/v1/spines/{spine_id}/sources", bind_source_route, methods=["POST"]
+    )
+    application.add_api_route(
+        "/api/v1/spines/{spine_id}/sources", list_spine_sources_route, methods=["GET"]
+    )
+    application.add_api_route(
+        "/api/v1/spines/{spine_id}/generation-jobs", request_generation_route, methods=["POST"]
+    )
+    application.add_api_route(
+        "/api/v1/generation-jobs/{job_id}", read_generation_job_route, methods=["GET"]
+    )
+    application.add_api_route("/api/v1/reviews/queue", review_queue_route, methods=["GET"])
+    application.add_api_route("/api/v1/directory/users", directory_users_route, methods=["GET"])
+    application.add_api_route("/api/v1/approvals", list_approvals_route, methods=["GET"])
+    application.add_api_route(
+        "/api/v1/approvals/{proposal_id}/approve", approve_proposal_route, methods=["POST"]
     )
     transition_routes = [
         ("/assign-sme", assign_sme_route),

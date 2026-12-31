@@ -212,9 +212,23 @@ def test_system_capability_parity_and_custom_boundaries():
     golden = json.loads(
         (Path(__file__).resolve().parents[2] / "parity/golden/contract.json").read_text()
     )
+    # Target-only capabilities (not in the reference golden) and their intended roles.
+    target_only = {
+        "spines.validate": {"CREATOR", "SME_REVIEWER", "ADMIN"},
+        "spines.audit_read": {"CREATOR", "ADMIN"},
+        "approvals.read": {"CREATOR", "ADMIN"},
+        "approvals.decide": {"CREATOR", "ADMIN"},
+    }
     for role in ["CREATOR", "SME_REVIEWER", "ADMIN", "VIEWER"]:
         expected = golden["capability_matrix"][role + ":active"]
-        assert system_capabilities(role) == {code for code, allowed in expected.items() if allowed}
+        reference_part = system_capabilities(role) - set(target_only)
+        # Intentional divergence (reference route rule): ADMIN may open the review queue.
+        if role == "ADMIN":
+            reference_part -= {"reviews.list_assigned"}
+
+        assert reference_part == {code for code, allowed in expected.items() if allowed}
+        for code, roles in target_only.items():
+            assert (code in system_capabilities(role)) == (role in roles)
     all_codes = set(golden["capability_matrix"]["ADMIN:active"])
     for role in ["CREATOR", "SME_REVIEWER", "VIEWER"]:
         effective = custom_capabilities(role, role, all_codes, True)

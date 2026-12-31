@@ -23,6 +23,8 @@ from urllib.parse import urlsplit
 from sqlalchemy.engine import Engine
 
 from spine_platform.crawl.guard import UnsafeTargetError, fetch_public_https
+from spine_platform.generation.pipeline import ChatProvider, UnconfiguredProvider
+from spine_platform.generation.service import run_generation_job
 from spine_platform.jobs import queue
 
 logger = logging.getLogger(__name__)
@@ -54,16 +56,20 @@ def process_once(
     *,
     owner: str,
     handlers: Mapping[str, Handler] = HANDLERS,
+    provider: ChatProvider | None = None,
 ) -> str | None:
     """Claim and process one job. Returns the resulting status, or None when nothing was due."""
     job = queue.claim_next(engine, owner=owner)
     if job is None:
         return None
-    handler = handlers.get(job.kind)
     try:
-        if handler is None:
-            raise UnsafeTargetError("no handler is registered for this job kind")
-        result = handler(job.payload)
+        if job.kind == "GENERATE_SPINE":
+            result = run_generation_job(engine, job, provider or UnconfiguredProvider())
+        else:
+            handler = handlers.get(job.kind)
+            if handler is None:
+                raise UnsafeTargetError("no handler is registered for this job kind")
+            result = handler(job.payload)
     except Exception as exc:  # noqa: BLE001 - every failure becomes a queue outcome
         status = queue.fail(engine, job, exc=exc)
         logger.warning(
@@ -85,12 +91,13 @@ def serve(
     owner: str,
     handlers: Mapping[str, Handler] = HANDLERS,
     idle_seconds: float = IDLE_SECONDS,
+    provider: ChatProvider | None = None,
 ) -> None:
     logger.info("worker %s consuming PostgreSQL jobs", owner)
     try:
         while not stop.is_set():
             path.touch()
-            if process_once(engine, owner=owner, handlers=handlers) is None:
+            if process_once(engine, owner=owner, handlers=handlers, provider=provider) is None:
                 stop.wait(idle_seconds)
     finally:
         path.unlink(missing_ok=True)

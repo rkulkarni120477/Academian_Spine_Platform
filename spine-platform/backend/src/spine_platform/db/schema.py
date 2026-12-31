@@ -47,7 +47,15 @@ def baseline():
 
 
 LEGACY = baseline()
-TENANT_TABLES = frozenset(LEGACY["tables"]) - GLOBAL_REFERENCE - IDENTITY_TABLES
+# Legacy library tables replaced by migration 0008 (Phase E). Their replacements,
+# library_sources and spine_source_bindings, are checked by test_spine_library_api.py.
+REPLACED_LIBRARY_TABLES = frozenset(
+    {"library_sources", "library_source_revisions", "spine_library_bindings"}
+)
+
+TENANT_TABLES = (
+    frozenset(LEGACY["tables"]) - GLOBAL_REFERENCE - IDENTITY_TABLES - REPLACED_LIBRARY_TABLES
+)
 
 
 def column_type(spec):

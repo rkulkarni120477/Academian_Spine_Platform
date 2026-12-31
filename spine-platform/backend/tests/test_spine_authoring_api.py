@@ -42,7 +42,8 @@ def _owner_rows(database, version):
         return (
             c.execute(
                 sa.text(
-                    "SELECT course_id_national, national_skill_statement, row_order FROM spine_rows "
+                    "SELECT course_id_national, national_skill_statement, row_order "
+                    "FROM spine_rows "
                     "WHERE spine_version_id = :v ORDER BY row_order"
                 ),
                 {"v": version},

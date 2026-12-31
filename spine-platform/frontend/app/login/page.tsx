@@ -67,9 +67,10 @@ export default function LoginPage() {
   }, [status, router]);
 
   return (
-    <>
-      <h1>Sign in</h1>
-      <p>
+    <section className="login-card" aria-labelledby="login-title">
+      <p className="login-eyebrow">Academian Spine Platform</p>
+      <h1 id="login-title">Sign in</h1>
+      <p className="login-note">
         Your session is kept in this browser tab only and ends when the tab
         closes.
       </p>
@@ -83,6 +84,6 @@ export default function LoginPage() {
           }}
         />
       )}
-    </>
+    </section>
   );
 }

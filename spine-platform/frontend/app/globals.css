@@ -216,3 +216,88 @@ td {
     transition: none !important;
   }
 }
+
+/* Sign-in page: centred card, professional and keyboard friendly. */
+body:has(.login-card) {
+  background: linear-gradient(180deg, #f3f6fa 0%, #e6edf6 100%);
+  min-height: 100vh;
+}
+
+.login-card {
+  max-width: 26rem;
+  margin: 4rem auto;
+  padding: 2.25rem 2rem 2rem;
+  background: #fff;
+  border: 1px solid #d5dde8;
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(15, 39, 74, 0.12);
+}
+
+.login-eyebrow {
+  margin: 0 0 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.login-card h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.login-note {
+  margin: 0 0 1.5rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.login-form .field {
+  margin-bottom: 1rem;
+}
+
+.login-form label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.login-form input {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  font: inherit;
+  border: 1px solid #aab6c6;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.login-form input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(31, 78, 140, 0.25);
+  outline: none;
+}
+
+.login-submit {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  font-size: 1rem;
+  font-weight: 600;
+  border-radius: 6px;
+  margin-top: 0.25rem;
+}
+
+.login-submit:hover:not(:disabled) {
+  background: #173d6e;
+  border-color: #173d6e;
+}
+
+.login-card .error {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.75rem;
+  background: #fdf2f2;
+  border: 1px solid #f1c4c4;
+  border-radius: 6px;
+}
