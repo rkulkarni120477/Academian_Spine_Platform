@@ -180,6 +180,6 @@ def test_library_rows_are_immutable_for_the_api_role(api, database):  # noqa: F8
     source = _text_source(client).json()
     with runtime(database).begin() as c, pytest.raises(sa.exc.ProgrammingError):
         c.execute(
-            sa.text("UPDATE library_sources SET title = 'changed' WHERE id = :id"),
+            sa.text("UPDATE tenant_library_sources SET title = 'changed' WHERE id = :id"),
             {"id": uuid.UUID(source["id"])},
         )

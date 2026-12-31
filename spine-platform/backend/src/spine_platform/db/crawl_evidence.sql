@@ -18,7 +18,7 @@ CREATE TABLE crawl_results (
     (status = 'READY' AND content IS NOT NULL AND content_sha256 ~ '^[0-9a-f]{64}$')
     OR (status = 'FAILED' AND content IS NULL AND error IS NOT NULL)),
   CONSTRAINT fk_crawl_results_source FOREIGN KEY (tenant_id, library_source_id)
-    REFERENCES library_sources (tenant_id, id) ON DELETE RESTRICT,
+    REFERENCES tenant_library_sources (tenant_id, id) ON DELETE RESTRICT,
   CONSTRAINT fk_crawl_results_requested_by FOREIGN KEY (tenant_id, requested_by)
     REFERENCES tenant_memberships (tenant_id, user_id) ON DELETE RESTRICT
 );
@@ -37,7 +37,7 @@ CREATE TABLE evidence_records (
   CONSTRAINT fk_evidence_spine FOREIGN KEY (tenant_id, spine_id)
     REFERENCES spines (tenant_id, id) ON DELETE CASCADE,
   CONSTRAINT fk_evidence_source FOREIGN KEY (tenant_id, library_source_id)
-    REFERENCES library_sources (tenant_id, id) ON DELETE RESTRICT,
+    REFERENCES tenant_library_sources (tenant_id, id) ON DELETE RESTRICT,
   CONSTRAINT fk_evidence_crawl FOREIGN KEY (tenant_id, crawl_result_id)
     REFERENCES crawl_results (tenant_id, id) ON DELETE RESTRICT,
   CONSTRAINT fk_evidence_created_by FOREIGN KEY (tenant_id, created_by)

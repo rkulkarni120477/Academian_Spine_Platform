@@ -21,7 +21,7 @@ from sqlalchemy.engine import Engine
 
 from spine_platform.db.session import TenantContext, TenantSession
 
-JOB_KINDS = frozenset({"CRAWL_SOURCE", "GENERATE_SPINE"})
+JOB_KINDS = frozenset({"CRAWL_SOURCE", "GENERATE_SPINE", "GENERATE_K12", "ENRICH_SPINE"})
 DEFAULT_MAX_ATTEMPTS = 5
 BASE_BACKOFF_SECONDS = 30
 MAX_BACKOFF_SECONDS = 900

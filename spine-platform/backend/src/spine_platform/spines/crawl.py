@@ -68,7 +68,8 @@ def run_crawl_job(engine: Engine, job: ClaimedJob) -> dict[str, Any]:
         source = (
             session.execute(
                 sa.text(
-                    "SELECT source_url FROM library_sources WHERE id = :id AND source_type = 'URL'"
+                    "SELECT source_url FROM tenant_library_sources "
+                    "WHERE id = :id AND source_type = 'URL'"
                 ),
                 {"id": source_id},
             )

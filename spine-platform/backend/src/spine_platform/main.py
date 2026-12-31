@@ -34,7 +34,10 @@ from spine_platform.auth.service import AuthService, TenantDenied
 from spine_platform.auth.tokens import IdentityUnavailable, InvalidIdentity, TokenVerifier
 from spine_platform.catalogues import alignments as spine_alignments
 from spine_platform.catalogues import service as spine_catalogues
+from spine_platform.crosswalk import crosswalk_enabled
 from spine_platform.db.session import engine_from_secret
+from spine_platform.export import national_service as spine_national_export
+from spine_platform.export.cre import service as spine_cre_export
 from spine_platform.export.national import CSV_MEDIA_TYPE
 from spine_platform.generation import service as spine_generation
 from spine_platform.spines import authoring as spine_authoring
@@ -702,6 +705,63 @@ def list_taxonomy_route(request: Request, taxonomy_type: str | None = None):
     )
 
 
+@protected("spines.read")
+def export_national_route(request: Request, spine_id: uuid.UUID, version_id: uuid.UUID, fmt: str):
+    engine = auth_service(request).engine
+    body, media, filename = _core_call(
+        spine_national_export.export_national,
+        engine,
+        _core_actor(request),
+        spine_id,
+        version_id,
+        fmt,
+    )
+    return Response(
+        content=body,
+        media_type=media,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@protected("spines.read")
+def export_cre_route(request: Request, spine_id: uuid.UUID, version_id: uuid.UUID):
+    engine = auth_service(request).engine
+    workbook = _core_call(
+        spine_cre_export.build_cre_workbook, engine, _core_actor(request), spine_id, version_id
+    )
+    warning_codes = sorted({w["code"] for w in workbook.warnings})
+    return Response(
+        content=workbook.content,
+        media_type=workbook.media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{workbook.filename}"',
+            "X-Content-SHA256": workbook.content_sha256,
+            "X-CRE-Row-Count": str(workbook.row_count),
+            # Warning codes only; messages stay server-side.
+            "X-CRE-Warning-Codes": ",".join(warning_codes),
+        },
+    )
+
+
+@protected("spines.read")
+def crosswalk_status_route(request: Request):
+    return JSONResponse({"enabled": crosswalk_enabled()})
+
+
+@protected("spines.read")
+def crosswalk_candidates_route(request: Request):
+    if not crosswalk_enabled():
+        fail("NOT_FOUND", "not found", 404)
+    return JSONResponse([])
+
+
+@protected("admin.usmo_registry.manage")
+def crosswalk_generate_route(request: Request):
+    if not crosswalk_enabled():
+        fail("NOT_FOUND", "not found", 404)
+    fail("NOT_IMPLEMENTED", "not implemented", 501)
+
+
 @protected("reviews.list_assigned")
 def review_queue_route(request: Request):
     engine = auth_service(request).engine
@@ -1101,6 +1161,23 @@ def create_app(*, service=None) -> FastAPI:
         "/api/v1/usmo/taxonomy/import", import_taxonomy_route, methods=["POST"], status_code=201
     )
     application.add_api_route("/api/v1/usmo/taxonomy/nodes", list_taxonomy_route, methods=["GET"])
+    application.add_api_route(
+        "/api/v1/spines/{spine_id}/versions/{version_id}/export/{fmt}",
+        export_national_route,
+        methods=["GET"],
+    )
+    application.add_api_route(
+        "/api/v1/spines/{spine_id}/versions/{version_id}/cre-export",
+        export_cre_route,
+        methods=["GET"],
+    )
+    application.add_api_route("/api/v1/crosswalk/status", crosswalk_status_route, methods=["GET"])
+    application.add_api_route(
+        "/api/v1/crosswalk/candidates", crosswalk_candidates_route, methods=["GET"]
+    )
+    application.add_api_route(
+        "/api/v1/crosswalk/candidates/generate", crosswalk_generate_route, methods=["POST"]
+    )
     application.add_api_route("/api/v1/reviews/queue", review_queue_route, methods=["GET"])
     application.add_api_route("/api/v1/directory/users", directory_users_route, methods=["GET"])
     application.add_api_route("/api/v1/approvals", list_approvals_route, methods=["GET"])

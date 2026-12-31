@@ -97,7 +97,7 @@ def run_generation_job(engine: Engine, job: ClaimedJob, provider: ChatProvider) 
 
     with _session(engine, job.tenant_id, requested_by) as session, session.begin():
         source = session.execute(
-            sa.text("SELECT content FROM library_sources WHERE id = :id"), {"id": source_id}
+            sa.text("SELECT content FROM tenant_library_sources WHERE id = :id"), {"id": source_id}
         ).one_or_none()
         spine = session.execute(
             sa.text("SELECT id FROM spines WHERE id = :id"), {"id": spine_id}

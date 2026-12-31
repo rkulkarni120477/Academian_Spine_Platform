@@ -89,7 +89,8 @@ def _store(
     with _session(engine, actor) as session, session.begin():
         session.execute(
             sa.text(
-                "INSERT INTO library_sources (id, tenant_id, title, source_type, source_url, "
+                "INSERT INTO tenant_library_sources (id, tenant_id, title, source_type, "
+                "source_url, "
                 "content, content_sha256, created_by) VALUES (:id, :tenant, :title, "
                 "CAST(:type AS library_source_type), :url, :content, :sha, :user)"
             ),
@@ -122,7 +123,7 @@ def _store(
         )
         row = (
             session.execute(
-                sa.text(f"SELECT {SOURCE_COLUMNS} FROM library_sources WHERE id = :id"),
+                sa.text(f"SELECT {SOURCE_COLUMNS} FROM tenant_library_sources WHERE id = :id"),
                 {"id": source_id},
             )
             .mappings()
@@ -168,7 +169,7 @@ def list_library(engine: Engine, actor: CoreActor) -> list[dict]:
     _require_reader(actor)
     with _session(engine, actor) as session, session.begin():
         rows = session.execute(
-            sa.text(f"SELECT {SOURCE_COLUMNS} FROM library_sources ORDER BY created_at DESC")
+            sa.text(f"SELECT {SOURCE_COLUMNS} FROM tenant_library_sources ORDER BY created_at DESC")
         ).mappings()
         return [dict(row) for row in rows]
 
@@ -178,7 +179,9 @@ def get_library_source(engine: Engine, actor: CoreActor, source_id: uuid.UUID) -
     with _session(engine, actor) as session, session.begin():
         row = (
             session.execute(
-                sa.text(f"SELECT {SOURCE_COLUMNS}, content FROM library_sources WHERE id = :id"),
+                sa.text(
+                    f"SELECT {SOURCE_COLUMNS}, content FROM tenant_library_sources WHERE id = :id"
+                ),
                 {"id": source_id},
             )
             .mappings()
@@ -241,7 +244,7 @@ def list_bindings(engine: Engine, actor: CoreActor, spine_id: uuid.UUID) -> list
         rows = session.execute(
             sa.text(
                 "SELECT l.id, l.title, l.source_type::text AS source_type, l.source_url, "
-                "l.content_sha256, l.created_by FROM library_sources l "
+                "l.content_sha256, l.created_by FROM tenant_library_sources l "
                 "JOIN spine_source_bindings b ON b.library_source_id = l.id "
                 "WHERE b.spine_id = :s ORDER BY l.title"
             ),
