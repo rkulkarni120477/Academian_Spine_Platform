@@ -11,18 +11,26 @@ from spine_platform.db.session import TenantContext, TenantSession
 
 
 def approve_version(engine, version, status="APPROVED"):
+    """Move a draft through the legal lifecycle: API submits, human approves (and publishes)."""
+    api = runtime(engine, "test_api")
     human = runtime(engine, "test_human")
     try:
-        with TenantSession(human, scope=TenantContext(A, USER_A)) as session:
-            session.execute(
-                sa.text(
-                    "UPDATE spine_versions SET status=CAST(:status AS spine_status),"
-                    "approved_at=now() WHERE id=:id"
-                ),
-                {"id": version, "status": status},
-            )
-            session.commit()
+        steps = [(api, "IN_REVIEW"), (human, "APPROVED")]
+        if status == "PUBLISHED":
+            steps.append((human, "PUBLISHED"))
+        for role_engine, target in steps:
+            with TenantSession(role_engine, scope=TenantContext(A, USER_A)) as session:
+                session.execute(
+                    sa.text(
+                        "UPDATE spine_versions SET status=CAST(:status AS spine_status),"
+                        "approved_at=CASE WHEN CAST(:status AS text)='APPROVED' THEN now() "
+                        "ELSE approved_at END WHERE id=:id"
+                    ),
+                    {"id": version, "status": target},
+                )
+                session.commit()
     finally:
+        api.dispose()
         human.dispose()
 
 

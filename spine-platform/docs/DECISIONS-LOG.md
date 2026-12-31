@@ -289,3 +289,139 @@ Verification (local, not CI):
 - Local token host binding: the token is accepted only when the request Host equals
   `SPINE_LOCAL_API_HOST` (default `127.0.0.1:8000`). Tests set it to `testserver`.
 - Not verified: a browser click-through of the login and tenant-picker flow.
+
+## Phase E slice 3 — spines core routes
+
+Ported: `POST /api/v1/spines`, `GET /api/v1/spines`, `GET /api/v1/spines/{id}`,
+`GET /api/v1/spines/{id}/versions`, `GET /api/v1/spines/{id}/versions/{vid}/rows`. Rules follow
+the reference `services/spine/authoring.py`: ADMIN and CREATOR create; CREATOR, ADMIN and
+SME_REVIEWER read drafts; VIEWER reads only spines with a PUBLISHED version. Queries run in a
+`TenantSession`, so forced RLS applies.
+
+Deviations, to review:
+- Errors use the target envelope `{"error": {"code", "message"}}`. The reference returns FastAPI
+  `detail` strings.
+- Row `fields` expose the 14 national columns only. The reference exposes all 233 CRE columns,
+  which are not in the target `spine_rows` as individual columns yet.
+- Row `content_revision` is the version's `content_revision`. Target rows have no revision.
+- The reference `title` is stored in `spines.name`.
+- Create fills the NOT NULL catalogue columns with empty strings (`cluster`, `pathway` and their
+  codes), and `output_profile` takes its database default `legacy-v1`. The reference create takes
+  only a title; catalogue fields are set later.
+- Not ported in this slice: state changes (submit, assign SME, request changes, approve,
+  publish), row writes and clone, validation, audit, and the XLSX and CRE exports.
+- Dependency note: `spines.read` and `spines.create` are the existing capability codes.
+
+Verification: `backend/tests/test_spine_core_api.py`, 15 tests on real PostgreSQL covering the
+role matrix, draft and published visibility, cross-tenant isolation through the API and a token
+bound to another tenant, and the 14-column row mapping.
+
+`tests/test_skeleton.py` asserted that `/api/v1/spines` returned 404. It now asserts 401, which
+is the deny-by-default response for an unauthenticated caller of a ported route.
+
+## Phase F slice 1 — proposal, approval and commit gate
+
+Approved by the user: LangChain and LangGraph as dependencies. Pinned in `pyproject.toml` as
+`langgraph==1.3.6` and `langchain-core==1.9.8`. Installed and importable in the local venv.
+`requirements.lock` has NOT been regenerated, so it does not yet include them.
+
+Built (`backend/src/spine_platform/agents/`):
+- `governance.propose()`: an agent records an `ActionProposal` through the worker role. It
+  writes nothing else.
+- `governance.approve()`: records an `ActionApproval` through the human-approver role. The
+  approval must match the stored change exactly. Database triggers enforce the hash binding and
+  that the approver is the transaction actor.
+- `governance.commit_approved()`: the only commit path. It takes a per-proposal advisory lock,
+  then checks the approval exists, that the approval hash and change match the proposal, that
+  the expected content revision still holds, and that the proposal has not already executed. It
+  runs the caller's apply step and records a `PROPOSAL_EXECUTED` audit event in the same
+  transaction. A failed apply rolls the record back.
+- `agents/tools.py`: `ProposeTool` is bound to one tenant and one agent name. `AGENT_TOOLS` lists
+  only `propose_change`. There is no approve, commit, publish or identifier-minting tool.
+
+Verification: `backend/tests/test_agent_governance.py`, 12 tests on real PostgreSQL. They cover:
+an agent proposal changes nothing; commit without approval is refused and applies nothing; the
+worker role cannot insert an approval; a human approval of the exact change allows one commit; a
+second commit is refused; a mismatched approval is refused; a stale revision blocks commit after
+approval; a failed apply leaves no execution record; proposals and approvals are immutable; a
+different tenant cannot approve or commit; unknown actions are refused; agents get only
+`propose_change`.
+
+Not built yet (Phase F, remaining):
+- LangGraph supervisor and the five specialists (generation, source and evidence, USMO
+  normalisation, catalogue alignment, review assistant). There are no model calls yet.
+- The tenant-aware PostgreSQL checkpoint adapter for LangGraph.
+- The execution step for each action type. `commit_approved()` takes an apply callback; no
+  action type applies content yet.
+- LangSmith tracing. ON HOLD, as instructed by the user.
+
+Phase E remaining (not built): the other state-changing spine routes, row writes and clone,
+validation, audit, library, crawl and evidence, generation in the worker, reviews and directory,
+enrichment, USMO, crosswalk, catalogs, K-12, CRE export, approvals and MCP clients, and the
+tenant-prefixed object-storage plan.
+
+Verification of this round: full backend suite 273 passed; ruff check and format clean.
+
+## Phase E slice 4 — spine state changes
+
+Ported: `POST .../versions/{vid}/assign-sme`, `.../submit`, `.../request-changes`, `.../approve`,
+`.../publish`. Rules follow the reference `services/spine/review.py`. The API role does assignment,
+submission and change requests. Only the human-approver role does approval and publication, through
+`SPINE_HUMAN_DATABASE_URL`. If that is unset, those two routes return 503 `HUMAN_ROLE_NOT_CONFIGURED`.
+
+Database enforcement (migration 0007, `db/spine_transitions.sql`):
+- A transition trigger allows non-human roles only DRAFT, GENERATED or CHANGES_REQUESTED to
+  IN_REVIEW, and IN_REVIEW to CHANGES_REQUESTED. The human role may only move IN_REVIEW to
+  APPROVED, APPROVED to PUBLISHED, and PUBLISHED to APPROVED (supersede). Anything else is refused.
+- `protect_version()` is replaced. A human may change only status and approved/published timestamps
+  on APPROVED or PUBLISHED versions, in those transitions. Content stays frozen; rows keep their own
+  trigger.
+- An assigned SME must be an active SME_REVIEWER in the same tenant.
+- Column grants: the API role may update `spine_versions.status` and `spines.assigned_sme_id`,
+  `spines.status`. The human role may update `spines.current_version_id` and insert
+  `publication_records`.
+
+Deviations, to review:
+- Assigned SME lives on `spines.assigned_sme_id`. The reference stores it per version, and the
+  target `spine_versions` table has no such column.
+- Approval writes an immutable `approvals` row (decision APPROVED, notes). The reference records the
+  approval on the version only.
+- Publication inserts a `publication_records` row. The reference's superseded records cannot be
+  marked SUPERSEDED because the target table is append-only. The prior record stays ACTIVE;
+  `spines.current_version_id` identifies the current version.
+- Submit and approve run the mechanical check on the 14 national columns only, not the reference's
+  233 CRE fields. Its warnings match the reference rules otherwise.
+- Conditional status UPDATEs: a concurrent change fails with 409 and does not overwrite.
+- Not ported: row PATCH and POST, clone, validation endpoint, audit listing, and version creation.
+  Version creation is needed before supersede can happen through the API; the supersede path was
+  tested with a directly inserted prior publication.
+
+Verification: `backend/tests/test_spine_transitions.py`, 12 tests on real PostgreSQL: assignment
+rules, submit gating, SME-only change requests and approval, approval freezing content, the API role
+being unable to reach APPROVED or PUBLISHED, the human role being unable to skip states, publish by
+owner superseding the earlier version, publish requiring approval, cross-tenant 404, fail-closed
+human engine, and audit events. The governance tests' `approve_version` helper now follows the legal
+path (API submits, human approves), not a direct DRAFT to APPROVED jump.
+
+## Phase F slice 2 — LangGraph supervisor
+
+Built (`backend/src/spine_platform/agents/supervisor.py`): a `StateGraph` with a supervisor node
+that routes one task to one of five specialists (generation, source_evidence, usmo_normalization,
+catalogue_alignment, review_assistant). Each specialist proposes through its own tenant-bound
+`ProposeTool` with the action fixed by `SPECIALIST_ACTIONS`, then ends. The graph has no approve,
+commit, publish, apply or mint node.
+
+Deviations and gaps, to review:
+- No model calls. Specialists are deterministic and take the change from the task input. The
+  Bedrock-backed generation will be added in a later step.
+- No durable checkpointer. `langgraph-checkpoint-postgres` is not approved, so the graph compiles
+  without a checkpointer and nothing persists between runs. This needs your approval before the
+  tenant-aware PostgreSQL adapter (Phase F requirement) can be built.
+- `langchain-core` is pinned but not yet imported by the graph.
+
+Verification: `backend/tests/test_supervisor.py`, 10 tests: no forbidden nodes; missing tools refused
+at build time; each specialist proposes only its own action (read as the owner, since forced RLS
+hides the rows from a role with no tenant context); unknown task and missing change write nothing;
+a graph proposal cannot commit without a human approval.
+
+Status: full backend suite 295 passed. Ruff check and format clean.

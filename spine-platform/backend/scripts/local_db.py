@@ -34,6 +34,7 @@ ROLES = {
     "spine_local_owner": "spine_schema_owner",
     "spine_local_api": "spine_api",
     "spine_local_worker": "spine_worker",
+    "spine_local_human": "spine_human_approver",
 }
 
 

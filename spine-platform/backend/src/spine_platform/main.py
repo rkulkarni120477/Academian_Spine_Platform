@@ -32,7 +32,9 @@ from spine_platform.auth.service import AuthService, TenantDenied
 from spine_platform.auth.tokens import IdentityUnavailable, InvalidIdentity, TokenVerifier
 from spine_platform.db.session import engine_from_secret
 from spine_platform.export.national import CSV_MEDIA_TYPE
+from spine_platform.spines import authoring as spine_authoring
 from spine_platform.spines import core as spine_core
+from spine_platform.spines import transitions as spine_transitions
 from spine_platform.spines.core import CoreActor, CoreError
 from spine_platform.spines.export_service import Actor as SpineActor
 from spine_platform.spines.export_service import ExportError, export_national_csv
@@ -259,6 +261,197 @@ def list_rows_route(request: Request, spine_id: uuid.UUID, version_id: uuid.UUID
     )
 
 
+class AssignSmeBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    sme_user_id: uuid.UUID
+
+
+class RequestChangesBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    comment: str = Field(min_length=1, max_length=2000)
+
+
+class ApproveBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    notes: str = Field(default="", max_length=2000)
+
+
+class RowFields(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    fields: dict[str, str] = Field(default_factory=dict, max_length=14)
+
+
+class UpdateRowBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expected_revision: int = Field(ge=0)
+    fields: dict[str, str] = Field(default_factory=dict, max_length=14)
+
+
+@protected("spines.mutate_content")
+def add_row_route(request: Request, spine_id: uuid.UUID, version_id: uuid.UUID, body: RowFields):
+    engine = auth_service(request).engine
+    created = _core_call(
+        spine_authoring.add_row, engine, _core_actor(request), spine_id, version_id, body.fields
+    )
+    return JSONResponse(jsonable_encoder(created), status_code=201)
+
+
+@protected("spines.mutate_content")
+def update_row_route(
+    request: Request,
+    spine_id: uuid.UUID,
+    version_id: uuid.UUID,
+    row_id: uuid.UUID,
+    body: UpdateRowBody,
+):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(
+            _core_call(
+                spine_authoring.update_row,
+                engine,
+                _core_actor(request),
+                spine_id,
+                version_id,
+                row_id,
+                body.expected_revision,
+                body.fields,
+            )
+        )
+    )
+
+
+@protected("spines.mutate_content")
+def clone_version_route(request: Request, spine_id: uuid.UUID, version_id: uuid.UUID):
+    engine = auth_service(request).engine
+    cloned = _core_call(
+        spine_authoring.clone_version, engine, _core_actor(request), spine_id, version_id
+    )
+    return JSONResponse(jsonable_encoder(cloned), status_code=201)
+
+
+@protected("spines.validate")
+def validate_version_route(request: Request, spine_id: uuid.UUID, version_id: uuid.UUID):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(
+            _core_call(spine_authoring.validate, engine, _core_actor(request), spine_id, version_id)
+        )
+    )
+
+
+@protected("spines.audit_read")
+def list_audit_route(request: Request, spine_id: uuid.UUID, version_id: uuid.UUID):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(
+            _core_call(
+                spine_authoring.list_audit, engine, _core_actor(request), spine_id, version_id
+            )
+        )
+    )
+
+
+def human_engine(request: Request):
+    """Engine for human approval and publication only (spine_human_approver role)."""
+    url = os.environ.get("SPINE_HUMAN_DATABASE_URL")
+    if not url:
+        fail("HUMAN_ROLE_NOT_CONFIGURED", "Human approval is not configured", 503)
+    with request.app.state.auth_lock:
+        if request.app.state.human_engine is None:
+            request.app.state.human_engine = create_engine(
+                url, pool_pre_ping=True, hide_parameters=True
+            )
+        return request.app.state.human_engine
+
+
+@protected("spines.assign_sme")
+def assign_sme_route(
+    request: Request, spine_id: uuid.UUID, version_id: uuid.UUID, body: AssignSmeBody
+):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(
+            _core_call(
+                spine_transitions.assign_sme,
+                engine,
+                _core_actor(request),
+                spine_id,
+                version_id,
+                body.sme_user_id,
+            )
+        )
+    )
+
+
+@protected("spines.mutate_content")
+def submit_route(request: Request, spine_id: uuid.UUID, version_id: uuid.UUID):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(
+            _core_call(
+                spine_transitions.submit_for_review,
+                engine,
+                _core_actor(request),
+                spine_id,
+                version_id,
+            )
+        )
+    )
+
+
+@protected("reviews.decide")
+def request_changes_route(
+    request: Request, spine_id: uuid.UUID, version_id: uuid.UUID, body: RequestChangesBody
+):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(
+            _core_call(
+                spine_transitions.request_changes,
+                engine,
+                _core_actor(request),
+                spine_id,
+                version_id,
+                body.comment,
+            )
+        )
+    )
+
+
+@protected("reviews.decide")
+def approve_route(request: Request, spine_id: uuid.UUID, version_id: uuid.UUID, body: ApproveBody):
+    engine = human_engine(request)
+    return JSONResponse(
+        jsonable_encoder(
+            _core_call(
+                spine_transitions.approve,
+                engine,
+                _core_actor(request),
+                spine_id,
+                version_id,
+                body.notes,
+            )
+        )
+    )
+
+
+@protected("spines.publish")
+def publish_route(request: Request, spine_id: uuid.UUID, version_id: uuid.UUID):
+    engine = human_engine(request)
+    return JSONResponse(
+        jsonable_encoder(
+            _core_call(
+                spine_transitions.publish,
+                engine,
+                _core_actor(request),
+                spine_id,
+                version_id,
+            )
+        )
+    )
+
+
 def _login_sync(engine, email: str, password: str) -> dict:
     with engine.begin() as connection:
         rows = (
@@ -366,6 +559,7 @@ def create_app(*, service=None) -> FastAPI:
     application.state.auth_lock = RLock()
     application.state.owns_auth_engine = False
     application.state.local_engine = None
+    application.state.human_engine = None
     if local_enabled(os.environ):
         application.add_middleware(
             CORSMiddleware,
@@ -392,6 +586,44 @@ def create_app(*, service=None) -> FastAPI:
     application.add_api_route(
         "/api/v1/spines/{spine_id}/versions/{version_id}/rows", list_rows_route, methods=["GET"]
     )
+    application.add_api_route(
+        "/api/v1/spines/{spine_id}/versions/{version_id}/rows",
+        add_row_route,
+        methods=["POST"],
+    )
+    application.add_api_route(
+        "/api/v1/spines/{spine_id}/versions/{version_id}/rows/{row_id}",
+        update_row_route,
+        methods=["PATCH"],
+    )
+    application.add_api_route(
+        "/api/v1/spines/{spine_id}/versions/{version_id}/clone",
+        clone_version_route,
+        methods=["POST"],
+    )
+    application.add_api_route(
+        "/api/v1/spines/{spine_id}/versions/{version_id}/validation",
+        validate_version_route,
+        methods=["GET"],
+    )
+    application.add_api_route(
+        "/api/v1/spines/{spine_id}/versions/{version_id}/audit",
+        list_audit_route,
+        methods=["GET"],
+    )
+    transition_routes = [
+        ("/assign-sme", assign_sme_route),
+        ("/submit", submit_route),
+        ("/request-changes", request_changes_route),
+        ("/approve", approve_route),
+        ("/publish", publish_route),
+    ]
+    for suffix, endpoint in transition_routes:
+        application.add_api_route(
+            f"/api/v1/spines/{{spine_id}}/versions/{{version_id}}{suffix}",
+            endpoint,
+            methods=["POST"],
+        )
     application.add_exception_handler(StarletteHTTPException, error_response)
 
     @application.middleware("http")

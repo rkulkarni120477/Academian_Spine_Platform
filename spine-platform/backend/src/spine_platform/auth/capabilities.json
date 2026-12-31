@@ -55,6 +55,23 @@
     ]
   },
   {
+    "code": "spines.validate",
+    "description": "Run mechanical validation on a version (read-only)",
+    "roles": [
+      "CREATOR",
+      "SME_REVIEWER",
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "spines.audit_read",
+    "description": "List audit events for a version. CREATOR: owned spines. ADMIN: any spine.",
+    "roles": [
+      "CREATOR",
+      "ADMIN"
+    ]
+  },
+  {
     "code": "spines.assign_sme",
     "description": "Assign an SME reviewer. CREATOR: owned spines. ADMIN: any spine.",
     "roles": [
