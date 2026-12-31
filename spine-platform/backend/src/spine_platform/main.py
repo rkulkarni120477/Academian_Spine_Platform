@@ -1,11 +1,12 @@
 """Explicitly authorized API with Cognito identities and tenant-scoped roles."""
 
 import os
+import uuid
 from contextlib import asynccontextmanager
 from threading import Lock
 
 from botocore.exceptions import BotoCoreError, ClientError
-from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -15,6 +16,9 @@ from spine_platform.auth.permissions import KNOWN
 from spine_platform.auth.service import AuthService, TenantDenied
 from spine_platform.auth.tokens import IdentityUnavailable, InvalidIdentity, TokenVerifier
 from spine_platform.db.session import engine_from_secret
+from spine_platform.export.national import CSV_MEDIA_TYPE
+from spine_platform.spines.export_service import Actor as SpineActor
+from spine_platform.spines.export_service import ExportError, export_national_csv
 
 
 def protected(capability="authenticated"):
@@ -117,6 +121,36 @@ def logout(request: Request):
     return Response(status_code=204, headers={"Cache-Control": "no-store"})
 
 
+@protected("spines.read")
+def export_spine_national(request: Request, spine_id: uuid.UUID, format: str = Query(...)):
+    """National 14-column export of a spine's current version. Only CSV is ported so far."""
+    if format == "xlsx":
+        fail("EXPORT_NOT_PORTED", "XLSX export is not yet ported", 409)
+    if format != "csv":
+        raise HTTPException(status_code=422, detail="format must be csv or xlsx")
+    actor = request.state.actor
+    try:
+        result = export_national_csv(
+            auth_service(request).engine,
+            SpineActor(
+                user_id=uuid.UUID(str(actor.user_id)),
+                tenant_id=uuid.UUID(str(actor.tenant_id)),
+                role=actor.role,
+            ),
+            spine_id,
+        )
+    except ExportError as exc:
+        fail(exc.code, exc.message, exc.status_code)
+    return Response(
+        content=result.content,
+        media_type=CSV_MEDIA_TYPE,
+        headers={
+            "Content-Disposition": f'attachment; filename="{result.filename}"',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
 async def error_response(_request: Request, exc: StarletteHTTPException) -> JSONResponse:
     detail = (
         exc.detail
@@ -163,6 +197,9 @@ def create_app(*, service=None) -> FastAPI:
     application.add_api_route("/health", health, methods=["GET"])
     application.add_api_route("/api/v1/me", me, methods=["GET"])
     application.add_api_route("/api/v1/auth/logout", logout, methods=["POST"])
+    application.add_api_route(
+        "/api/v1/spines/{spine_id}/export", export_spine_national, methods=["GET"]
+    )
     application.add_exception_handler(StarletteHTTPException, error_response)
 
     @application.middleware("http")

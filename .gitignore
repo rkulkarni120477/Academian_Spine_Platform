@@ -26,3 +26,6 @@ out/
 *.log
 .DS_Store
 Thumbs.db
+
+# Existing application (pre-transformation backend, frontend and database; kept for reference)
+Existing Application/

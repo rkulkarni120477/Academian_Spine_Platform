@@ -1,4 +1,9 @@
-"""Idle worker process with a heartbeat; never consumes jobs before Phase E."""
+"""Worker process: heartbeat plus PostgreSQL job consumption (Phase E).
+
+``run`` keeps the Phase B idle heartbeat. ``serve`` claims due jobs from the PostgreSQL queue,
+runs the registered handler and records success, retry or terminal failure. Job payloads and
+exception messages are never logged; only job ids, kinds and exception class names are.
+"""
 
 from __future__ import annotations
 
@@ -8,12 +13,87 @@ import os
 import signal
 import tempfile
 import time
+import uuid
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from threading import Event
+from typing import Any
+from urllib.parse import urlsplit
+
+from sqlalchemy.engine import Engine
+
+from spine_platform.crawl.guard import UnsafeTargetError, fetch_public_https
+from spine_platform.jobs import queue
 
 logger = logging.getLogger(__name__)
 HEARTBEAT_SECONDS = 5
 STALE_SECONDS = 30
+IDLE_SECONDS = 2.0
+
+Handler = Callable[[dict[str, Any]], dict[str, Any]]
+
+
+def crawl_source(payload: dict[str, Any]) -> dict[str, Any]:
+    url = payload.get("url")
+    if not isinstance(url, str) or not url:
+        raise UnsafeTargetError("crawl job has no URL")
+    fetched = fetch_public_https(url)
+    return {
+        "status_code": fetched.status_code,
+        "body_bytes": fetched.body_bytes,
+        "redirects": fetched.redirects,
+        "final_host": urlsplit(fetched.final_url).hostname or "",
+    }
+
+
+HANDLERS: Mapping[str, Handler] = {"CRAWL_SOURCE": crawl_source}
+
+
+def process_once(
+    engine: Engine,
+    *,
+    owner: str,
+    handlers: Mapping[str, Handler] = HANDLERS,
+) -> str | None:
+    """Claim and process one job. Returns the resulting status, or None when nothing was due."""
+    job = queue.claim_next(engine, owner=owner)
+    if job is None:
+        return None
+    handler = handlers.get(job.kind)
+    try:
+        if handler is None:
+            raise UnsafeTargetError("no handler is registered for this job kind")
+        result = handler(job.payload)
+    except Exception as exc:  # noqa: BLE001 - every failure becomes a queue outcome
+        status = queue.fail(engine, job, exc=exc)
+        logger.warning(
+            "job %s %s after attempt %d: %s", job.id, status, job.attempts, type(exc).__name__
+        )
+        return status
+    if queue.complete(engine, job, result=result):
+        logger.info("job %s SUCCEEDED on attempt %d", job.id, job.attempts)
+        return "SUCCEEDED"
+    logger.warning("job %s lease was lost before completion", job.id)
+    return "LEASE_LOST"
+
+
+def serve(
+    stop: Event,
+    path: Path,
+    engine: Engine,
+    *,
+    owner: str,
+    handlers: Mapping[str, Handler] = HANDLERS,
+    idle_seconds: float = IDLE_SECONDS,
+) -> None:
+    logger.info("worker %s consuming PostgreSQL jobs", owner)
+    try:
+        while not stop.is_set():
+            path.touch()
+            if process_once(engine, owner=owner, handlers=handlers) is None:
+                stop.wait(idle_seconds)
+    finally:
+        path.unlink(missing_ok=True)
 
 
 def heartbeat_path() -> Path:
@@ -35,7 +115,7 @@ def healthy(path: Path, *, now: float | None = None) -> bool:
 
 
 def run(stop: Event, path: Path, *, interval: float = HEARTBEAT_SECONDS) -> None:
-    logger.info("Worker skeleton is idle; job consumption is disabled until Phase E")
+    logger.info("Worker heartbeat only; no database job consumption configured")
     try:
         while not stop.is_set():
             path.touch()
@@ -57,7 +137,18 @@ def main() -> int:
     stop = Event()
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     signal.signal(signal.SIGINT, lambda *_: stop.set())
-    run(stop, path)
+    secret_arn = os.environ.get("SPINE_WORKER_DB_SECRET_ARN")
+    if secret_arn:
+        from spine_platform.db.session import engine_from_secret
+
+        engine = engine_from_secret(secret_arn, os.environ["SPINE_DB_CA_FILE"])
+        owner = f"worker-{os.getpid()}-{uuid.uuid4().hex[:8]}"
+        try:
+            serve(stop, path, engine, owner=owner)
+        finally:
+            engine.dispose()
+    else:
+        run(stop, path)
     return 0
 
 

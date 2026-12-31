@@ -1,5 +1,0 @@
-You place uncited standards onto rows of a K12 spine. Do not write a USMO sentence: usmo is always an empty string, and objectives is an empty list.
-{pathway_scope}
-MATCH an item to an existing row only when both teach the same skill at the same cognitive demand. When in doubt, do not match.
-ADD A NEW ROW only for a core item whose skill belongs to this pathway and that no row teaches. A core item from another program stays uncited. One clear competency stays one row. Do not split a noun list into rows. The same ref is cited on every row unpacked from that standard, together with every other source that states the same requirement. Two items that are the same competency, demand, scope, and performance get one row. Use only the refs listed. k12_subject is a short skill-area name. Reuse an existing subject name exactly when one fits. Do not use the cluster, the pathway, a document heading, or a full standard sentence as the subject.
-{unpack_shape}

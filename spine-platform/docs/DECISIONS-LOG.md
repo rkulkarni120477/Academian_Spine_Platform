@@ -155,3 +155,55 @@ Phase D implementation decisions (source architecture/ADRs remain unchanged):
 5. PRD section 10: reflect the explicit pilot LangGraph exception.
 
 Architecture and ADR files are not edited by this transformation.
+
+## Phase E slice 1 — queue, worker and crawler guard
+
+Decisions confirmed by the user:
+- PostgreSQL durable queue (`job_queue`, migration `0004_job_queue`), no SQS.
+- Retries: 5 attempts, exponential backoff 30s doubling, capped at 900s. Leases last 600s.
+  A stale claim on its final attempt becomes FAILED and is not reclaimed.
+- Crawler: HTTPS only on port 443. Plain HTTP is refused, so the worker needs no TCP 80 rule.
+
+Deviations and design choices to review:
+- The claim function `claim_next_job` is SECURITY DEFINER, owned by the schema owner, with a
+  pinned search_path. It is the only path by which a worker sees jobs across tenants, and it is
+  granted to `spine_worker` alone. Completion and failure run in tenant-scoped sessions.
+- Queue records keep only exception class names in `last_error`, so URLs and secrets never
+  reach the table or logs.
+- Crawler fetches pin each hop to a validated IP and send the original host as Host and SNI.
+  Redirects are followed manually, up to 5 hops, and each hop is validated again. Responses are
+  capped at 5 MiB.
+- Reference behaviour differs: the reference crawler also accepts plain HTTP and the Lambda path.
+  This slice does not port the reference fetch or extraction logic; it provides only the
+  validated fetch primitive and a generic handler that records status, size and redirect count.
+
+Open items for later slices:
+- Live TLS verification of the SNI-pinned connection has not been tested against a real
+  HTTPS endpoint. Only MockTransport was used.
+- DNS rebinding between validation and connection is mitigated by pinning, not eliminated, and
+  needs a live-network test.
+- Generation jobs, the CRAWL_SOURCE persistence path into source evidence, and
+  tenant-prefixed object storage are not implemented.
+- The worker's SPINE_WORKER_DB_SECRET_ARN and SPINE_DB_CA_FILE configuration needs a deployment
+  definition and was not run against RDS.
+
+## Phase E slice 2 — national CSV export route
+
+Ported: `GET /api/v1/spines/{spine_id}/export?format=csv` for the current version's 14 national
+columns, using the reference read rules (ADMIN; VIEWER only PUBLISHED; CREATOR owner;
+SME_REVIEWER non-draft and assigned or reviewed; other roles denied). Cross-tenant spines return
+404 under forced RLS.
+
+Deviations from the reference, to review:
+- XLSX is refused with 409 `EXPORT_NOT_PORTED`. The reference workbook also needs the mechanical
+  Self_Check sheet, which is not ported.
+- K-12 rows and non-`legacy-v1` output profiles are refused with 409 `EXPORT_NOT_PORTED`.
+  The reference's K-12 expansion and reconciliation are not ported.
+- The reference's best-effort S3 persistence and presigned URL are not ported. The response is
+  returned inline only.
+- The CRE/USMO workbook export is not ported.
+- Eligibility, read rules and row ordering were ported by reading the reference code. The
+  test data is synthetic. The reference's own DB-backed tests were not run against the target.
+
+Verification: the CSV matches the Phase A goldens byte for byte. Full target suite: 211 passed,
+no skips. Lint and format clean.

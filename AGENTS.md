@@ -2,7 +2,7 @@
 
 # Academian_Spine_Platform
 
-Stride CRE / USMO Spine Platform: AI-assisted generation, SME review, and export of CTE Spines and CRE/USMO workbooks. Three layers: `frontend/` (React + Next.js), `backend/` (Python FastAPI, agent frameworks LangChain, LangGraph, LangSmith, AWS as AI provider), and SQLite for the database. Product requirements and invariants: `docs/Spine-Platform-PRD.md`.
+Stride CRE / USMO Spine Platform: AI-assisted generation, SME review, and export of CTE Spines and CRE/USMO workbooks. Three layers: `spine-platform/frontend/` (React + Next.js, static export), `spine-platform/backend/` (Python FastAPI API and worker; agent frameworks LangChain and LangGraph; Amazon Bedrock as the AI provider), and PostgreSQL for the database (RDS in AWS; PostgreSQL 17 locally through Compose). Product requirements and invariants: `docs/Spine-Platform-PRD.md`.
 
 ## Policy
 
@@ -18,25 +18,28 @@ Stride CRE / USMO Spine Platform: AI-assisted generation, SME review, and export
 ## Where things are
 
 - Product requirements, workflows, status lifecycle, and invariants: `docs/Spine-Platform-PRD.md`.
-- Frontend (React + Next.js): `frontend/`, to be created.
-- Backend (FastAPI, agent logic): `backend/`, to be created.
+- Frontend (React + Next.js): `spine-platform/frontend/`.
+- Backend (FastAPI API, worker, agent logic): `spine-platform/backend/`, Python package `src/spine_platform/`, migrations in `alembic/`.
+- Compose, the network template and deployment notes: `spine-platform/docker-compose.yml`, `spine-platform/infra/`.
 - Architecture and stack trade-offs: consult `docs/architecture/`. Record each decision in `docs/adr/`.
-- Local environment variables: see `.env.example`, to be created.
+- Phase reports and deviations: `spine-platform/docs/` (`DECISIONS-LOG.md`, `PHASE-*-REPORT.md`).
+- Local environment variables: `spine-platform/backend/.env` (not committed). Variable names are in `spine-platform/backend/.env.example`.
+- `Existing Application/` (repo root) holds the pre-transformation backend, frontend and Database folders. It is gitignored and is not a target for new work.
 
 ## Running and verifying
 
-Backend (run from `backend/`; Windows PowerShell, Python 3.11):
-- Install: `python -m venv .venv` then `.\.venv\Scripts\python.exe -m pip install -e ".[dev]"`
-- Run API: `.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000`
-- Run worker: `.\.venv\Scripts\python.exe -m app.workers.generation_worker --tenant-slug <slug>`
-- Test: `.\.venv\Scripts\python.exe -m pytest tests -q`. Database tests skip unless `ACADEMIAN_TEST_DATABASE_URL` and `ACADEMIAN_TEST_OWNER_URL` are set.
-- Lint and types: `.\.venv\Scripts\python.exe -m ruff check app tests alembic`, `.\.venv\Scripts\python.exe -m ruff format --check app tests alembic`, `.\.venv\Scripts\python.exe -m mypy app`
-- Migrations: `.\.venv\Scripts\python.exe -m alembic upgrade head` with `MIGRATION_DATABASE_URL` set for that one command only.
+Backend (run from `spine-platform/backend/`; Windows PowerShell, Python 3.11):
+- Install: `python -m venv .venv`, then `.\.venv\Scripts\python.exe -m pip install -e . pytest ruff`. The `requirements.lock` file pins runtime packages only; pytest and ruff are installed separately.
+- Run API: `.\.venv\Scripts\python.exe -m uvicorn spine_platform.main:app --host 127.0.0.1 --port 8000`. The API needs `SPINE_DATABASE_SECRET_ARN` and `SPINE_DB_CA_FILE` outside local mode.
+- Run worker: `.\.venv\Scripts\python.exe -m spine_platform.worker`. It consumes the PostgreSQL job queue when `SPINE_WORKER_DB_SECRET_ARN` and `SPINE_DB_CA_FILE` are set, and otherwise only writes a heartbeat.
+- Test: `.\.venv\Scripts\python.exe -m pytest -q`. Database tests start a disposable loopback PostgreSQL cluster. They need PostgreSQL binaries (set `SPINE_TEST_PG_BIN` if they are not on the default path).
+- Lint and format: `.\.venv\Scripts\python.exe -m ruff check src tests alembic`, `.\.venv\Scripts\python.exe -m ruff format --check src tests alembic`. No type checker is configured yet.
+- Migrations: `.\.venv\Scripts\python.exe -m alembic upgrade head`, with the migration secret configured for that one command only.
 
-Frontend (run from `frontend/`):
+Frontend (run from `spine-platform/frontend/`):
 - Install: `npm ci`
 - Run: `npm run dev`
 - Checks: `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm test`, `npm run build`
 
-Whole stack: `docker compose up --build` from the repo root. Compose reads `backend/.env` at run time and needs `POSTGRES_PASSWORD`, `API_DATABASE_URL` and `WORKER_TENANT_SLUG` set in the shell.
-- Before the first commit, make sure `.gitignore` excludes `.env`, the SQLite database file, and `Reference Code/`.
+Whole stack: run `docker compose up --build` from `spine-platform/`. Compose needs `SPINE_POSTGRES_PASSWORD_FILE` to point at an existing local secret file outside source control. The PostgreSQL password is read from that file and never placed in the environment or in source. Docker has not yet been verified in this environment.
+- Before the first commit, make sure `.gitignore` excludes `.env`, local database files, `Reference Code/` and `Existing Application/`.
