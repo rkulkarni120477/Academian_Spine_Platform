@@ -3,15 +3,29 @@
 import os
 import uuid
 from contextlib import asynccontextmanager
-from threading import Lock
+from threading import RLock
 
+import json
+
+import sqlalchemy as sa
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
+from sqlalchemy import create_engine
 from sqlalchemy.exc import SQLAlchemyError
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from spine_platform.auth.config import AuthConfig
+from spine_platform.auth.local import (
+    LocalConfig,
+    LocalTokenVerifier,
+    hash_password,
+    issue_token,
+    local_enabled,
+    verify_password,
+)
 from spine_platform.auth.permissions import KNOWN
 from spine_platform.auth.service import AuthService, TenantDenied
 from spine_platform.auth.tokens import IdentityUnavailable, InvalidIdentity, TokenVerifier
@@ -41,7 +55,30 @@ def fail(code, message, http_status):
     )
 
 
+LOCAL_LOGIN_PATH = "/api/v1/auth/local/login"
+_DUMMY_HASH = hash_password("not-a-real-password")
+
+
+def local_engine(request):
+    """API-role engine for local development (SPINE_LOCAL_DATABASE_URL). Local mode only."""
+    with request.app.state.auth_lock:
+        if request.app.state.local_engine is None:
+            request.app.state.local_engine = create_engine(
+                os.environ["SPINE_LOCAL_DATABASE_URL"], pool_pre_ping=True, hide_parameters=True
+            )
+        return request.app.state.local_engine
+
+
 def auth_service(request):
+    if local_enabled(os.environ):
+        with request.app.state.auth_lock:
+            if request.app.state.auth_service is None:
+                config = LocalConfig(
+                    api_host=os.environ.get("SPINE_LOCAL_API_HOST", "127.0.0.1:8000").lower()
+                )
+                verifier = LocalTokenVerifier(os.environ["SPINE_LOCAL_AUTH_SECRET"])
+                request.app.state.auth_service = AuthService(config, verifier, local_engine(request))
+            return request.app.state.auth_service
     with request.app.state.auth_lock:
         if request.app.state.auth_service is None:
             config = AuthConfig.from_environment()
@@ -62,6 +99,8 @@ def authorize_request(request: Request) -> None:
     # Exact callable allow-list, not a path prefix that could expose future routes.
     if request.scope.get("endpoint") is health:
         return
+    if request.scope.get("endpoint") is local_login:
+        return  # the handler itself refuses unless local mode is enabled
     capability = getattr(request.scope.get("endpoint"), "spine_capability", None)
     authorization = request.headers.getlist("authorization")
     if (
@@ -151,6 +190,63 @@ def export_spine_national(request: Request, spine_id: uuid.UUID, format: str = Q
     )
 
 
+def _login_sync(engine, email: str, password: str) -> dict:
+    with engine.begin() as connection:
+        rows = (
+            connection.execute(
+                sa.text("SELECT * FROM local_login_memberships(:email)"), {"email": email}
+            )
+            .mappings()
+            .all()
+        )
+    if not rows:
+        verify_password(password, _DUMMY_HASH)  # equalise timing for unknown accounts
+        fail("INVALID_CREDENTIALS", "Email or password is incorrect", 401)
+    if not verify_password(password, rows[0]["password_hash"]):
+        fail("INVALID_CREDENTIALS", "Email or password is incorrect", 401)
+    tenants = [
+        {"id": str(row["tenant_id"]), "slug": row["tenant_slug"], "name": row["tenant_name"], "role": row["role"]}
+        for row in rows
+    ]
+    token, _family = issue_token(
+        subject=rows[0]["cognito_sub"],
+        tenant_ids=[row["tenant_id"] for row in rows],
+        secret=os.environ["SPINE_LOCAL_AUTH_SECRET"],
+    )
+    return {
+        "access_token": token,
+        "token_type": "Bearer",
+        "expires_in": 3600,
+        "tenants": tenants,
+    }
+
+
+async def local_login(request: Request):
+    """Local development password login. Refused unless SPINE_ENV=local with a local secret."""
+    if not local_enabled(os.environ):
+        raise HTTPException(status_code=404, detail="Not found")
+    try:
+        body = json.loads(await request.body())
+    except (ValueError, UnicodeDecodeError):
+        fail("INVALID_REQUEST", "Request body must be JSON", 422)
+    email = body.get("email") if isinstance(body, dict) else None
+    password = body.get("password") if isinstance(body, dict) else None
+    if (
+        not isinstance(email, str)
+        or not isinstance(password, str)
+        or not 3 <= len(email) <= 254
+        or not 1 <= len(password) <= 256
+    ):
+        fail("INVALID_CREDENTIALS", "Email or password is incorrect", 401)
+    engine = local_engine(request)
+    payload = await run_in_threadpool(_login_sync, engine, email.strip().lower(), password)
+    return Response(
+        content=json.dumps(payload),
+        media_type="application/json",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
 async def error_response(_request: Request, exc: StarletteHTTPException) -> JSONResponse:
     detail = (
         exc.detail
@@ -192,9 +288,20 @@ def create_app(*, service=None) -> FastAPI:
         lifespan=lifespan,
     )
     application.state.auth_service = service
-    application.state.auth_lock = Lock()
+    # Reentrant: auth_service() holds this lock while local_engine() takes it again.
+    application.state.auth_lock = RLock()
     application.state.owns_auth_engine = False
+    application.state.local_engine = None
+    if local_enabled(os.environ):
+        application.add_middleware(
+            CORSMiddleware,
+            allow_origins=["http://127.0.0.1:3000", "http://localhost:3000"],
+            allow_methods=["GET", "POST"],
+            allow_headers=["Authorization", "X-Tenant-Id", "Content-Type"],
+            allow_credentials=False,
+        )
     application.add_api_route("/health", health, methods=["GET"])
+    application.add_api_route(LOCAL_LOGIN_PATH, local_login, methods=["POST"])
     application.add_api_route("/api/v1/me", me, methods=["GET"])
     application.add_api_route("/api/v1/auth/logout", logout, methods=["POST"])
     application.add_api_route(
