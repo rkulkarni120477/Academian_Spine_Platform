@@ -5,6 +5,7 @@ import os
 import uuid
 from contextlib import asynccontextmanager
 from threading import RLock
+from typing import Literal
 
 import sqlalchemy as sa
 from botocore.exceptions import BotoCoreError, ClientError
@@ -18,6 +19,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from spine_platform import usmo as _usmo_pkg  # noqa: F401
 from spine_platform.agents import approvals as spine_approvals
 from spine_platform.auth.config import AuthConfig
 from spine_platform.auth.local import (
@@ -36,12 +38,16 @@ from spine_platform.export.national import CSV_MEDIA_TYPE
 from spine_platform.generation import service as spine_generation
 from spine_platform.spines import authoring as spine_authoring
 from spine_platform.spines import core as spine_core
+from spine_platform.spines import crawl as spine_crawl
+from spine_platform.spines import evidence as spine_evidence
 from spine_platform.spines import library as spine_library
 from spine_platform.spines import reviews as spine_reviews
 from spine_platform.spines import transitions as spine_transitions
 from spine_platform.spines.core import CoreActor, CoreError
 from spine_platform.spines.export_service import Actor as SpineActor
 from spine_platform.spines.export_service import ExportError, export_national_csv
+from spine_platform.usmo import concepts as spine_concepts
+from spine_platform.usmo import registry as spine_usmo
 
 
 def protected(capability="authenticated"):
@@ -437,6 +443,19 @@ class GenerationRequestBody(BaseModel):
     library_source_id: uuid.UUID
 
 
+class CrawlRequestBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    focus: str = Field(default="", max_length=2000)
+
+
+class EvidenceBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    library_source_id: uuid.UUID
+    excerpt: str = Field(min_length=1, max_length=2000)
+    crawl_result_id: uuid.UUID | None = None
+    locator: str = Field(default="", max_length=512)
+
+
 @protected("generation.enqueue")
 def request_generation_route(request: Request, spine_id: uuid.UUID, body: GenerationRequestBody):
     engine = auth_service(request).engine
@@ -458,6 +477,121 @@ def read_generation_job_route(request: Request, job_id: uuid.UUID):
             _core_call(spine_generation.read_generation_job, engine, _core_actor(request), job_id)
         )
     )
+
+
+@protected("sources.mutate")
+def request_crawl_route(request: Request, source_id: uuid.UUID, body: CrawlRequestBody):
+    engine = auth_service(request).engine
+    queued = _core_call(
+        spine_crawl.request_crawl, engine, _core_actor(request), source_id, body.focus
+    )
+    return JSONResponse(jsonable_encoder(queued), status_code=202)
+
+
+@protected("sources.read")
+def list_crawls_route(request: Request, source_id: uuid.UUID):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(
+            _core_call(spine_crawl.list_crawls, engine, _core_actor(request), source_id)
+        )
+    )
+
+
+@protected("sources.read")
+def read_crawl_route(request: Request, crawl_id: uuid.UUID):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(_core_call(spine_crawl.get_crawl, engine, _core_actor(request), crawl_id))
+    )
+
+
+@protected("spines.mutate_content")
+def add_evidence_route(request: Request, spine_id: uuid.UUID, body: EvidenceBody):
+    engine = auth_service(request).engine
+    created = _core_call(
+        lambda: spine_evidence.add_evidence(
+            engine,
+            _core_actor(request),
+            spine_id,
+            library_source_id=body.library_source_id,
+            excerpt=body.excerpt,
+            crawl_result_id=body.crawl_result_id,
+            locator=body.locator,
+        )
+    )
+    return JSONResponse(jsonable_encoder(created), status_code=201)
+
+
+@protected("sources.read")
+def list_evidence_route(request: Request, spine_id: uuid.UUID):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(
+            _core_call(spine_evidence.list_evidence, engine, _core_actor(request), spine_id)
+        )
+    )
+
+
+class UsmoImportBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    format: Literal["csv", "jsonl"]
+    content: str = Field(min_length=1, max_length=1_048_576)
+
+
+class ConceptProposalBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    spine_row_id: uuid.UUID
+    usmo_entry_id: uuid.UUID
+    label: str = Field(min_length=1, max_length=500)
+
+
+class ConceptDecisionBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    decision: Literal["APPROVE", "REJECT"]
+
+
+@protected("usmo_registry.read")
+def list_usmo_entries_route(request: Request):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(_core_call(spine_usmo.list_entries, engine, _core_actor(request)))
+    )
+
+
+@protected("admin.usmo_registry.manage")
+def import_usmo_entries_route(request: Request, body: UsmoImportBody):
+    engine = auth_service(request).engine
+    created = _core_call(
+        spine_usmo.import_entries, engine, _core_actor(request), body.format, body.content
+    )
+    return JSONResponse(jsonable_encoder(created), status_code=201)
+
+
+@protected("usmo.concept_propose")
+def propose_concept_route(request: Request, body: ConceptProposalBody):
+    engine = auth_service(request).engine
+    created = _core_call(
+        spine_concepts.propose_concept,
+        engine,
+        _core_actor(request),
+        body.spine_row_id,
+        body.usmo_entry_id,
+        body.label,
+    )
+    return JSONResponse(jsonable_encoder(created), status_code=201)
+
+
+@protected("usmo.concept_decide")
+def decide_concept_route(request: Request, concept_id: uuid.UUID, body: ConceptDecisionBody):
+    decided = _core_call(
+        spine_concepts.decide_concept,
+        human_engine(request),
+        _core_actor(request),
+        concept_id,
+        body.decision,
+    )
+    return JSONResponse(jsonable_encoder(decided))
 
 
 @protected("reviews.list_assigned")
@@ -504,6 +638,25 @@ def list_approvals_route(request: Request, status_filter: str | None = Query(Non
             )
         )
     )
+
+
+class RejectProposalBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    reason: str = Field(min_length=1, max_length=1000)
+
+
+@protected("approvals.decide")
+def reject_proposal_route(request: Request, proposal_id: uuid.UUID, body: RejectProposalBody):
+    engine = auth_service(request).engine
+    decided = _core_call(
+        spine_approvals.reject_proposal,
+        engine,
+        human_engine(request),
+        _core_actor(request),
+        proposal_id,
+        body.reason,
+    )
+    return JSONResponse(jsonable_encoder(decided))
 
 
 @protected("approvals.decide")
@@ -797,11 +950,35 @@ def create_app(*, service=None) -> FastAPI:
     application.add_api_route(
         "/api/v1/generation-jobs/{job_id}", read_generation_job_route, methods=["GET"]
     )
+    application.add_api_route(
+        "/api/v1/library/{source_id}/crawls", request_crawl_route, methods=["POST"]
+    )
+    application.add_api_route(
+        "/api/v1/library/{source_id}/crawls", list_crawls_route, methods=["GET"]
+    )
+    application.add_api_route("/api/v1/crawls/{crawl_id}", read_crawl_route, methods=["GET"])
+    application.add_api_route(
+        "/api/v1/spines/{spine_id}/evidence", add_evidence_route, methods=["POST"]
+    )
+    application.add_api_route(
+        "/api/v1/spines/{spine_id}/evidence", list_evidence_route, methods=["GET"]
+    )
+    application.add_api_route("/api/v1/usmo/entries", list_usmo_entries_route, methods=["GET"])
+    application.add_api_route(
+        "/api/v1/usmo/entries/import", import_usmo_entries_route, methods=["POST"], status_code=201
+    )
+    application.add_api_route("/api/v1/usmo/concepts", propose_concept_route, methods=["POST"])
+    application.add_api_route(
+        "/api/v1/usmo/concepts/{concept_id}/decision", decide_concept_route, methods=["POST"]
+    )
     application.add_api_route("/api/v1/reviews/queue", review_queue_route, methods=["GET"])
     application.add_api_route("/api/v1/directory/users", directory_users_route, methods=["GET"])
     application.add_api_route("/api/v1/approvals", list_approvals_route, methods=["GET"])
     application.add_api_route(
         "/api/v1/approvals/{proposal_id}/approve", approve_proposal_route, methods=["POST"]
+    )
+    application.add_api_route(
+        "/api/v1/approvals/{proposal_id}/reject", reject_proposal_route, methods=["POST"]
     )
     transition_routes = [
         ("/assign-sme", assign_sme_route),

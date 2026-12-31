@@ -157,3 +157,82 @@ def test_other_tenant_cannot_approve_and_unknown_ids_are_not_found(api, database
         headers=headers(CREATOR, TENANT_A),
     )
     assert missing.status_code == 404
+
+
+def test_rejecting_records_the_reason_and_blocks_later_approval(api, database, monkeypatch):  # noqa: F811
+    _human_env(monkeypatch, database)
+    change = _change()
+    ref = _propose(database, change)
+    client = TestClient(create_app())
+    rejected = client.post(
+        f"/api/v1/approvals/{ref.id}/reject",
+        json={"reason": "Hours do not match the source"},
+        headers=headers(CREATOR, TENANT_A),
+    )
+    assert rejected.status_code == 200, rejected.text
+    assert rejected.json()["status"] == "REJECTED"
+    listed = client.get(
+        "/api/v1/approvals?status=REJECTED", headers=headers(CREATOR, TENANT_A)
+    ).json()
+    assert [i["proposal_id"] for i in listed] == [str(ref.id)]
+    later = client.post(
+        f"/api/v1/approvals/{ref.id}/approve",
+        json={"change": change},
+        headers=headers(CREATOR, TENANT_A),
+    )
+    assert later.status_code == 409
+
+
+def test_an_approved_proposal_cannot_be_rejected(api, database, monkeypatch):  # noqa: F811
+    _human_env(monkeypatch, database)
+    change = _change()
+    ref = _propose(database, change)
+    client = TestClient(create_app())
+    client.post(
+        f"/api/v1/approvals/{ref.id}/approve",
+        json={"change": change},
+        headers=headers(CREATOR, TENANT_A),
+    )
+    response = client.post(
+        f"/api/v1/approvals/{ref.id}/reject",
+        json={"reason": "too late"},
+        headers=headers(CREATOR, TENANT_A),
+    )
+    assert response.status_code == 409
+
+
+def test_reject_needs_a_reason_and_an_allowed_role(api, database, monkeypatch):  # noqa: F811
+    _human_env(monkeypatch, database)
+    ref = _propose(database, _change())
+    client = TestClient(create_app())
+    blank = client.post(
+        f"/api/v1/approvals/{ref.id}/reject",
+        json={"reason": "   "},
+        headers=headers(CREATOR, TENANT_A),
+    )
+    assert blank.status_code == 422
+    sme = client.post(
+        f"/api/v1/approvals/{ref.id}/reject", json={"reason": "no"}, headers=headers(SME, TENANT_A)
+    )
+    assert sme.status_code == 403
+
+
+def test_rejection_rows_cannot_be_changed_by_the_api_role(api, database, monkeypatch):  # noqa: F811
+    import pytest
+    import sqlalchemy as sa
+    from test_tenancy import runtime
+
+    _human_env(monkeypatch, database)
+    ref = _propose(database, _change())
+    client = TestClient(create_app())
+    client.post(
+        f"/api/v1/approvals/{ref.id}/reject",
+        json={"reason": "no"},
+        headers=headers(CREATOR, TENANT_A),
+    )
+    api_role = runtime(database, "test_api")
+    try:
+        with api_role.begin() as c, pytest.raises(sa.exc.DBAPIError):
+            c.execute(sa.text("UPDATE action_rejections SET reason = 'changed'"))
+    finally:
+        api_role.dispose()

@@ -26,6 +26,7 @@ from spine_platform.crawl.guard import UnsafeTargetError, fetch_public_https
 from spine_platform.generation.pipeline import ChatProvider, UnconfiguredProvider
 from spine_platform.generation.service import run_generation_job
 from spine_platform.jobs import queue
+from spine_platform.spines.crawl import CRAWL_JOB_KIND, run_crawl_job
 
 logger = logging.getLogger(__name__)
 HEARTBEAT_SECONDS = 5
@@ -65,6 +66,8 @@ def process_once(
     try:
         if job.kind == "GENERATE_SPINE":
             result = run_generation_job(engine, job, provider or UnconfiguredProvider())
+        elif job.kind == CRAWL_JOB_KIND and "library_source_id" in job.payload:
+            result = run_crawl_job(engine, job)
         else:
             handler = handlers.get(job.kind)
             if handler is None:

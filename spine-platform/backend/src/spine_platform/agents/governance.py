@@ -91,6 +91,47 @@ def propose(
     return ProposalRef(proposal_id, digest)
 
 
+def reject(
+    engine: Engine,
+    *,
+    tenant_id: uuid.UUID,
+    rejector_id: uuid.UUID,
+    proposal_id: uuid.UUID,
+    reason: str,
+) -> uuid.UUID:
+    """Record a human rejection. Human-approver role only; refused once approved."""
+    rejection_id = uuid.uuid4()
+    with (
+        TenantSession(engine, scope=TenantContext(tenant_id, rejector_id)) as session,
+        session.begin(),
+    ):
+        proposal = (
+            session.execute(
+                sa.text("SELECT proposal_hash FROM action_proposals WHERE id = :id"),
+                {"id": proposal_id},
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if proposal is None:
+            raise GovernanceError("NOT_FOUND", "not found", 404)
+        session.execute(
+            sa.text(
+                "INSERT INTO action_rejections (id, tenant_id, proposal_id, proposal_hash, "
+                "rejected_by, reason) VALUES (:id, :tenant, :proposal, :hash, :rejector, :reason)"
+            ),
+            {
+                "id": rejection_id,
+                "tenant": tenant_id,
+                "proposal": proposal_id,
+                "hash": proposal["proposal_hash"],
+                "rejector": rejector_id,
+                "reason": reason,
+            },
+        )
+    return rejection_id
+
+
 def approve(
     engine: Engine,
     *,

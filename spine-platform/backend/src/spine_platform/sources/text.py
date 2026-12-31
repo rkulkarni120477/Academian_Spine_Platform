@@ -56,3 +56,10 @@ def text_from_fetch(result: FetchResult) -> str:
         raise SourceTextError("source is larger than the allowed size")
     text = result.body.decode("utf-8", errors="replace")
     return html_to_text(text) if result.content_type == "text/html" else text
+
+
+def fetch_public_text(url: str) -> str:
+    """Fetch one HTTPS URL through the SSRF guard and return its plain text."""
+    from spine_platform.crawl.guard import fetch_public_https
+
+    return text_from_fetch(fetch_public_https(url))

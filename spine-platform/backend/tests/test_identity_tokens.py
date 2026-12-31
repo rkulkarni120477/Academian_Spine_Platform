@@ -218,6 +218,8 @@ def test_system_capability_parity_and_custom_boundaries():
         "spines.audit_read": {"CREATOR", "ADMIN"},
         "approvals.read": {"CREATOR", "ADMIN"},
         "approvals.decide": {"CREATOR", "ADMIN"},
+        "usmo.concept_propose": {"CREATOR", "ADMIN"},
+        "usmo.concept_decide": {"SME_REVIEWER", "ADMIN"},
     }
     for role in ["CREATOR", "SME_REVIEWER", "ADMIN", "VIEWER"]:
         expected = golden["capability_matrix"][role + ":active"]

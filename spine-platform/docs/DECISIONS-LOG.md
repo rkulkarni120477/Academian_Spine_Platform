@@ -519,3 +519,59 @@ Deviations and open questions:
 - **submitted_at:** the target has no column for it. It comes from the latest `submit_for_review` audit event.
 - **Directory role filter:** compares the membership role as text. Inactive users are returned only to ADMIN.
 - **Directory fields:** id, name, email, role, is_active. No credential columns are selected.
+
+## Phase E slice 9: admin review queue and approvals
+
+- **Review queue for ADMIN: decided.** The user chose to allow ADMIN, matching the reference route.
+  The capability `reviews.list_assigned` now lists SME_REVIEWER and ADMIN. The parity test records
+  this as an intended divergence from the reference golden, which says ADMIN is refused.
+- **Approvals.** Routes: `GET /api/v1/approvals?status=`, `POST /api/v1/approvals/{id}/approve` (body:
+  the exact change). Service: `agents/approvals.py`. Capabilities `approvals.read` and `approvals.decide`
+  (CREATOR owned spines, ADMIN all). Tests: `test_approvals_api.py` (7). Related suites: 83 passed.
+- **Approval runs on the human-approver engine** (`SPINE_HUMAN_DATABASE_URL`). Agents cannot approve.
+- **Once only:** a second approval of the same proposal returns 409. The governance table has no
+  uniqueness rule for this, so the check is in the service.
+- **Changed change is refused:** the governance gate returns APPROVAL_MISMATCH.
+- **Not done: rejection.** The reference has REJECTED with a decision record. The target has no
+  rejection table. Needs a schema decision before it is built.
+- **Derived status:** PENDING, APPROVED, EXECUTED. The reference also has REJECTED, STALE and FAILED.
+- **Issuer separation not applied.** The reference blocks a client credential's issuer from approving
+  its proposals. The target records an agent name only.
+
+## Phase E slice 10: rejection and the CRE 233-column workbook builder
+
+**Rejection.** Migration 0013 adds `action_rejections`: human-approver writes only, bound to the
+authenticated actor, one per proposal, immutable, refused once the proposal is approved. Routes:
+`POST /api/v1/approvals/{id}/reject` (body: reason). Derived status REJECTED. Tests: `test_approvals_api.py`
+(now 11 tests, all passing with the governance suite: 23).
+
+**CRE workbook builder (INV-2, 233 columns).** Ported the database-free modules from the reference:
+`export/cre/{builder,constants,exceptions,profile,resolve,template}.py`, `export/safety.py`, and the
+assets (`CRE_USMO_Template_v1.xlsx`, `cre_usmo_v1.json`). Imports rewritten to `spine_platform`.
+- **Parity:** `tests/test_cre_export_parity.py` rebuilds the workbook from the golden fixture rows and matches
+  `parity/golden/cre.json` exactly, including the full sheet snapshot and content hash. 2 passed.
+- **New dependency:** `openpyxl==3.1.5`, the version the parity golden was built with. Added to `pyproject.toml`.
+  Please confirm this is acceptable.
+- **Not wired to HTTP.** The reference export endpoint needs persisted concepts, USMO entries, catalogue
+  alignments and K-12 subject names. Those tables and services are not ported yet, so the endpoint would
+  produce unresolved values. The route stays unported until those slices are done.
+
+**Stale national XLSX golden (open question).** `parity/oracle.py` imports `app.export.xlsx_builder` and
+`app.export.csv_builder`, and `app/export/cre/readiness.py`. None of these exist in the current reference tree.
+The national XLSX goldens cannot be regenerated from the current reference. The CRE golden matches, so only
+the national XLSX parity is affected. Needs a decision: regenerate the goldens from the current reference, or
+keep the existing ones as the contract.
+
+## Phase E slice 11: crawl and evidence
+
+Reference: `app/services/crawl/service.py`, `app/services/evidence/service.py`, and the crawl and evidence routes.
+
+- **Crawls run on the worker.** `POST /api/v1/library/{source_id}/crawls` queues a `CRAWL_SOURCE` job (202). The worker reads the source, fetches it through the shared HTTPS-only guard, and writes a `crawl_results` row: READY with content and SHA-256, or FAILED with an error. Crawl results are immutable for the API role.
+- **Only URL sources can be crawled.** Text sources return 422.
+- **Fixed error text.** A FAILED crawl stores one of two fixed messages: "URL is not permitted by the crawl guard" or "source could not be read as text". The reference stores the raw exception text. Exception messages can name internal hosts or addresses, so the target does not store them.
+- **Permissions.** Requesting a crawl needs `sources.mutate` (CREATOR, ADMIN). Reading crawls needs `sources.read` (CREATOR, SME_REVIEWER, ADMIN). VIEWER is refused.
+- **Evidence is verbatim.** `POST /api/v1/spines/{id}/evidence` stores an excerpt only if it appears in the cited text after whitespace normalisation. The cited text is the READY crawl when `crawl_result_id` is given, otherwise the library source content. The excerpt is stored as the user gave it (trimmed). Evidence is provenance only and never changes Spine content.
+- **Evidence permissions.** Adding evidence needs `spines.mutate_content`, and the service also requires the spine writer (CREATOR for owned spines, ADMIN). SME_REVIEWER is refused. Listing needs `sources.read`, so VIEWER is refused.
+- **Excerpt rule matches the reference.** The reference (`app/services/evidence/service.py`) also requires a whitespace-normalised, verbatim match, so there is no deviation here.
+- **Tests.** `backend/tests/test_crawl_evidence_api.py`: 11 pass. They cover queueing and role refusals, text sources refused, READY and FAILED outcomes with hash, fixed error text, cross-tenant 404, verbatim and paraphrased excerpts, crawl-to-source matching, and API-role immutability.
+- **Related suites.** `test_crawl_evidence_api`, `test_crawl_guard`, `test_job_queue`, `test_generation_api`, `test_spine_library_api`, and `test_schema_guards` pass together (78 before the fixed-error change, which only affects the crawl path).

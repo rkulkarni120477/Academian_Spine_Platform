@@ -272,5 +272,21 @@
       "CREATOR",
       "ADMIN"
     ]
+  },
+  {
+    "code": "usmo.concept_propose",
+    "description": "Propose a concept that ties a spine row to a USMO entry (CREATOR, ADMIN). Starts PROPOSED.",
+    "roles": [
+      "CREATOR",
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "usmo.concept_decide",
+    "description": "Approve or reject a PROPOSED concept (SME_REVIEWER, ADMIN). Human decision only.",
+    "roles": [
+      "SME_REVIEWER",
+      "ADMIN"
+    ]
   }
 ]

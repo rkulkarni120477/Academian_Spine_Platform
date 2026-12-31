@@ -1,0 +1,3274 @@
+{
+  "profile_id": "CRE_USMO",
+  "profile_version": 1,
+  "template_filename": "CRE_USMO_Template_v1.xlsx",
+  "template_sha256": "dab6da42782a85a2b0f44dfc9d9ed343f330be940f8c9b87ddbc4170c4733472",
+  "sheet_name": "CRE Matrix",
+  "header_row": 1,
+  "first_data_row": 2,
+  "column_count": 233,
+  "catalog_key_rule": "IDENTITY",
+  "structure": {
+    "sheet_order": [
+      "CRE Matrix",
+      "Sheet1"
+    ],
+    "freeze_panes": "A2",
+    "duplicate_highlight_fields": [
+      "USMO.usmo_id"
+    ],
+    "text_format_fields": [
+      "CORE_K12.k12_cluster",
+      "CORE_K12.k12_pathway",
+      "CORE_K12.k12_subject"
+    ],
+    "hidden_sheets": [
+      {
+        "name": "Sheet1",
+        "rows": 88,
+        "columns": 2,
+        "semantics": "UNKNOWN"
+      }
+    ]
+  },
+  "groups": [
+    {
+      "group_key": "CORE_K12",
+      "display_name": "K12",
+      "group_type": "CORE_K12",
+      "catalog_key": null,
+      "ordinal": 1,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "A",
+      "last_column": "C",
+      "fields": {
+        "k12_cluster": {
+          "column_index": 1,
+          "column_letter": "A",
+          "header": "K12 Cluster",
+          "field_role": "K12_CLUSTER",
+          "column_role": "SPINE_DERIVED",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "k12_pathway": {
+          "column_index": 2,
+          "column_letter": "B",
+          "header": "K12 Pathway",
+          "field_role": "K12_PATHWAY",
+          "column_role": "SPINE_DERIVED",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "k12_subject": {
+          "column_index": 3,
+          "column_letter": "C",
+          "header": "K12 Subject",
+          "field_role": "K12_SUBJECT",
+          "column_role": "CONTROLLED_VOCABULARY",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "USMO",
+      "display_name": "USMO",
+      "group_type": "USMO",
+      "catalog_key": null,
+      "ordinal": 2,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "D",
+      "last_column": "E",
+      "fields": {
+        "usmo_id": {
+          "column_index": 4,
+          "column_letter": "D",
+          "header": "USMO ID",
+          "field_role": "USMO_ID",
+          "column_role": "USMO_AUTHORITY",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "usmo_text": {
+          "column_index": 5,
+          "column_letter": "E",
+          "header": "USMO",
+          "field_role": "USMO_TEXT",
+          "column_role": "USMO_AUTHORITY",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "ADVANCE_CTE",
+      "display_name": "Advance CTE",
+      "group_type": "NATIONAL_CTE_FRAMEWORK",
+      "catalog_key": "ADVANCE_CTE",
+      "ordinal": 3,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "F",
+      "last_column": "H",
+      "fields": {
+        "id": {
+          "column_index": 6,
+          "column_letter": "F",
+          "header": "Advance CTE ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 7,
+          "column_letter": "G",
+          "header": "Advance CTE Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 8,
+          "column_letter": "H",
+          "header": "Advance CTE URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_AL",
+      "display_name": "Alabama",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_AL",
+      "ordinal": 4,
+      "jurisdiction": "AL",
+      "duplicate_ordinal": null,
+      "first_column": "I",
+      "last_column": "K",
+      "fields": {
+        "id": {
+          "column_index": 9,
+          "column_letter": "I",
+          "header": "AL ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 10,
+          "column_letter": "J",
+          "header": "AL Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 11,
+          "column_letter": "K",
+          "header": "AL Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_AK",
+      "display_name": "Alaska",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_AK",
+      "ordinal": 5,
+      "jurisdiction": "AK",
+      "duplicate_ordinal": null,
+      "first_column": "L",
+      "last_column": "N",
+      "fields": {
+        "id": {
+          "column_index": 12,
+          "column_letter": "L",
+          "header": "AK ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 13,
+          "column_letter": "M",
+          "header": "AK Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 14,
+          "column_letter": "N",
+          "header": "AK Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_AZ",
+      "display_name": "Arizona",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_AZ",
+      "ordinal": 6,
+      "jurisdiction": "AZ",
+      "duplicate_ordinal": null,
+      "first_column": "O",
+      "last_column": "Q",
+      "fields": {
+        "id": {
+          "column_index": 15,
+          "column_letter": "O",
+          "header": "AZ ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 16,
+          "column_letter": "P",
+          "header": "AZ Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 17,
+          "column_letter": "Q",
+          "header": "AZ Standard ASN URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "ASN_LABEL"
+          ]
+        }
+      }
+    },
+    {
+      "group_key": "STATE_AR",
+      "display_name": "Arkansas",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_AR",
+      "ordinal": 7,
+      "jurisdiction": "AR",
+      "duplicate_ordinal": null,
+      "first_column": "R",
+      "last_column": "T",
+      "fields": {
+        "id": {
+          "column_index": 18,
+          "column_letter": "R",
+          "header": "AR ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 19,
+          "column_letter": "S",
+          "header": "AR Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 20,
+          "column_letter": "T",
+          "header": "AR Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_CA",
+      "display_name": "California",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_CA",
+      "ordinal": 8,
+      "jurisdiction": "CA",
+      "duplicate_ordinal": null,
+      "first_column": "U",
+      "last_column": "W",
+      "fields": {
+        "id": {
+          "column_index": 21,
+          "column_letter": "U",
+          "header": "CA ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 22,
+          "column_letter": "V",
+          "header": "CA Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 23,
+          "column_letter": "W",
+          "header": "CA Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_CO",
+      "display_name": "Colorado",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_CO",
+      "ordinal": 9,
+      "jurisdiction": "CO",
+      "duplicate_ordinal": null,
+      "first_column": "X",
+      "last_column": "Z",
+      "fields": {
+        "id": {
+          "column_index": 24,
+          "column_letter": "X",
+          "header": "CO ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 25,
+          "column_letter": "Y",
+          "header": "CO Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 26,
+          "column_letter": "Z",
+          "header": "CO Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_CT",
+      "display_name": "Connecticut",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_CT",
+      "ordinal": 10,
+      "jurisdiction": "CT",
+      "duplicate_ordinal": null,
+      "first_column": "AA",
+      "last_column": "AC",
+      "fields": {
+        "id": {
+          "column_index": 27,
+          "column_letter": "AA",
+          "header": "CT ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 28,
+          "column_letter": "AB",
+          "header": "CT Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 29,
+          "column_letter": "AC",
+          "header": "CT Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_DC",
+      "display_name": "District of Columbia",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_DC",
+      "ordinal": 11,
+      "jurisdiction": "DC",
+      "duplicate_ordinal": null,
+      "first_column": "AD",
+      "last_column": "AF",
+      "fields": {
+        "id": {
+          "column_index": 30,
+          "column_letter": "AD",
+          "header": "DC ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 31,
+          "column_letter": "AE",
+          "header": "DC Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 32,
+          "column_letter": "AF",
+          "header": "DC Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_DE",
+      "display_name": "Delaware",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_DE",
+      "ordinal": 12,
+      "jurisdiction": "DE",
+      "duplicate_ordinal": null,
+      "first_column": "AG",
+      "last_column": "AI",
+      "fields": {
+        "id": {
+          "column_index": 33,
+          "column_letter": "AG",
+          "header": "DE ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 34,
+          "column_letter": "AH",
+          "header": "DE Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 35,
+          "column_letter": "AI",
+          "header": "DE Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_FL",
+      "display_name": "Florida",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_FL",
+      "ordinal": 13,
+      "jurisdiction": "FL",
+      "duplicate_ordinal": null,
+      "first_column": "AJ",
+      "last_column": "AL",
+      "fields": {
+        "id": {
+          "column_index": 36,
+          "column_letter": "AJ",
+          "header": "FL ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 37,
+          "column_letter": "AK",
+          "header": "FL Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 38,
+          "column_letter": "AL",
+          "header": "FL Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_GA",
+      "display_name": "Georgia",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_GA",
+      "ordinal": 14,
+      "jurisdiction": "GA",
+      "duplicate_ordinal": null,
+      "first_column": "AM",
+      "last_column": "AO",
+      "fields": {
+        "id": {
+          "column_index": 39,
+          "column_letter": "AM",
+          "header": "GA ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 40,
+          "column_letter": "AN",
+          "header": "GA Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 41,
+          "column_letter": "AO",
+          "header": "GA Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_HI",
+      "display_name": "Hawaii",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_HI",
+      "ordinal": 15,
+      "jurisdiction": "HI",
+      "duplicate_ordinal": null,
+      "first_column": "AP",
+      "last_column": "AR",
+      "fields": {
+        "id": {
+          "column_index": 42,
+          "column_letter": "AP",
+          "header": "HI ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 43,
+          "column_letter": "AQ",
+          "header": "HI Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 44,
+          "column_letter": "AR",
+          "header": "HI Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_ID",
+      "display_name": "Idaho",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_ID",
+      "ordinal": 16,
+      "jurisdiction": "ID",
+      "duplicate_ordinal": null,
+      "first_column": "AS",
+      "last_column": "AU",
+      "fields": {
+        "id": {
+          "column_index": 45,
+          "column_letter": "AS",
+          "header": "ID ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 46,
+          "column_letter": "AT",
+          "header": "ID Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 47,
+          "column_letter": "AU",
+          "header": "ID Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_IL",
+      "display_name": "Illinois",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_IL",
+      "ordinal": 17,
+      "jurisdiction": "IL",
+      "duplicate_ordinal": null,
+      "first_column": "AV",
+      "last_column": "AX",
+      "fields": {
+        "id": {
+          "column_index": 48,
+          "column_letter": "AV",
+          "header": "IL ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 49,
+          "column_letter": "AW",
+          "header": "IL Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 50,
+          "column_letter": "AX",
+          "header": "IL Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_IN",
+      "display_name": "Indiana",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_IN",
+      "ordinal": 18,
+      "jurisdiction": "IN",
+      "duplicate_ordinal": null,
+      "first_column": "AY",
+      "last_column": "BA",
+      "fields": {
+        "id": {
+          "column_index": 51,
+          "column_letter": "AY",
+          "header": "IN ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 52,
+          "column_letter": "AZ",
+          "header": "IN Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 53,
+          "column_letter": "BA",
+          "header": "IN Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_IA",
+      "display_name": "Iowa",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_IA",
+      "ordinal": 19,
+      "jurisdiction": "IA",
+      "duplicate_ordinal": null,
+      "first_column": "BB",
+      "last_column": "BD",
+      "fields": {
+        "id": {
+          "column_index": 54,
+          "column_letter": "BB",
+          "header": "IA ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 55,
+          "column_letter": "BC",
+          "header": "IA Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 56,
+          "column_letter": "BD",
+          "header": "IA Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_KS",
+      "display_name": "Kansas",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_KS",
+      "ordinal": 20,
+      "jurisdiction": "KS",
+      "duplicate_ordinal": null,
+      "first_column": "BE",
+      "last_column": "BG",
+      "fields": {
+        "id": {
+          "column_index": 57,
+          "column_letter": "BE",
+          "header": "KS ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 58,
+          "column_letter": "BF",
+          "header": "KS Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 59,
+          "column_letter": "BG",
+          "header": "KS Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_KY",
+      "display_name": "Kentucky",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_KY",
+      "ordinal": 21,
+      "jurisdiction": "KY",
+      "duplicate_ordinal": null,
+      "first_column": "BH",
+      "last_column": "BJ",
+      "fields": {
+        "id": {
+          "column_index": 60,
+          "column_letter": "BH",
+          "header": "KY ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 61,
+          "column_letter": "BI",
+          "header": "KY Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 62,
+          "column_letter": "BJ",
+          "header": "KY Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_LA",
+      "display_name": "Louisiana",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_LA",
+      "ordinal": 22,
+      "jurisdiction": "LA",
+      "duplicate_ordinal": null,
+      "first_column": "BK",
+      "last_column": "BM",
+      "fields": {
+        "id": {
+          "column_index": 63,
+          "column_letter": "BK",
+          "header": "LA ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 64,
+          "column_letter": "BL",
+          "header": "LA Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 65,
+          "column_letter": "BM",
+          "header": "LA Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_ME",
+      "display_name": "Maine",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_ME",
+      "ordinal": 23,
+      "jurisdiction": "ME",
+      "duplicate_ordinal": null,
+      "first_column": "BN",
+      "last_column": "BP",
+      "fields": {
+        "id": {
+          "column_index": 66,
+          "column_letter": "BN",
+          "header": "ME ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 67,
+          "column_letter": "BO",
+          "header": "ME Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 68,
+          "column_letter": "BP",
+          "header": "ME Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_MD",
+      "display_name": "Maryland",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_MD",
+      "ordinal": 24,
+      "jurisdiction": "MD",
+      "duplicate_ordinal": null,
+      "first_column": "BQ",
+      "last_column": "BS",
+      "fields": {
+        "id": {
+          "column_index": 69,
+          "column_letter": "BQ",
+          "header": "MD ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 70,
+          "column_letter": "BR",
+          "header": "MD Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 71,
+          "column_letter": "BS",
+          "header": "MD Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_MA",
+      "display_name": "Massachusetts",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_MA",
+      "ordinal": 25,
+      "jurisdiction": "MA",
+      "duplicate_ordinal": null,
+      "first_column": "BT",
+      "last_column": "BV",
+      "fields": {
+        "id": {
+          "column_index": 72,
+          "column_letter": "BT",
+          "header": "MA ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 73,
+          "column_letter": "BU",
+          "header": "MA Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 74,
+          "column_letter": "BV",
+          "header": "MA Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_MI",
+      "display_name": "Michigan",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_MI",
+      "ordinal": 26,
+      "jurisdiction": "MI",
+      "duplicate_ordinal": null,
+      "first_column": "BW",
+      "last_column": "BY",
+      "fields": {
+        "id": {
+          "column_index": 75,
+          "column_letter": "BW",
+          "header": "MI ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 76,
+          "column_letter": "BX",
+          "header": "MI Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 77,
+          "column_letter": "BY",
+          "header": "MI Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_MN",
+      "display_name": "Minnesota",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_MN",
+      "ordinal": 27,
+      "jurisdiction": "MN",
+      "duplicate_ordinal": null,
+      "first_column": "BZ",
+      "last_column": "CB",
+      "fields": {
+        "id": {
+          "column_index": 78,
+          "column_letter": "BZ",
+          "header": "MN ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 79,
+          "column_letter": "CA",
+          "header": "MN Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 80,
+          "column_letter": "CB",
+          "header": "MN Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_MS",
+      "display_name": "Mississippi",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_MS",
+      "ordinal": 28,
+      "jurisdiction": "MS",
+      "duplicate_ordinal": null,
+      "first_column": "CC",
+      "last_column": "CE",
+      "fields": {
+        "id": {
+          "column_index": 81,
+          "column_letter": "CC",
+          "header": "MS ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 82,
+          "column_letter": "CD",
+          "header": "MS Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 83,
+          "column_letter": "CE",
+          "header": "MS Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_MO",
+      "display_name": "Missouri",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_MO",
+      "ordinal": 29,
+      "jurisdiction": "MO",
+      "duplicate_ordinal": null,
+      "first_column": "CF",
+      "last_column": "CH",
+      "fields": {
+        "id": {
+          "column_index": 84,
+          "column_letter": "CF",
+          "header": "MO ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 85,
+          "column_letter": "CG",
+          "header": "MO Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 86,
+          "column_letter": "CH",
+          "header": "MO Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_MT",
+      "display_name": "Montana",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_MT",
+      "ordinal": 30,
+      "jurisdiction": "MT",
+      "duplicate_ordinal": null,
+      "first_column": "CI",
+      "last_column": "CK",
+      "fields": {
+        "id": {
+          "column_index": 87,
+          "column_letter": "CI",
+          "header": "MT ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 88,
+          "column_letter": "CJ",
+          "header": "MT Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 89,
+          "column_letter": "CK",
+          "header": "MT Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_NE",
+      "display_name": "Nebraska",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_NE",
+      "ordinal": 31,
+      "jurisdiction": "NE",
+      "duplicate_ordinal": null,
+      "first_column": "CL",
+      "last_column": "CN",
+      "fields": {
+        "id": {
+          "column_index": 90,
+          "column_letter": "CL",
+          "header": "NE ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 91,
+          "column_letter": "CM",
+          "header": "NE Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 92,
+          "column_letter": "CN",
+          "header": "NE Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_NV",
+      "display_name": "Nevada",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_NV",
+      "ordinal": 32,
+      "jurisdiction": "NV",
+      "duplicate_ordinal": null,
+      "first_column": "CO",
+      "last_column": "CQ",
+      "fields": {
+        "id": {
+          "column_index": 93,
+          "column_letter": "CO",
+          "header": "NV ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 94,
+          "column_letter": "CP",
+          "header": "NV Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 95,
+          "column_letter": "CQ",
+          "header": "NV Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_NH",
+      "display_name": "New Hampshire",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_NH",
+      "ordinal": 33,
+      "jurisdiction": "NH",
+      "duplicate_ordinal": null,
+      "first_column": "CR",
+      "last_column": "CT",
+      "fields": {
+        "id": {
+          "column_index": 96,
+          "column_letter": "CR",
+          "header": "NH ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 97,
+          "column_letter": "CS",
+          "header": "NH Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 98,
+          "column_letter": "CT",
+          "header": "NH Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_NJ",
+      "display_name": "New Jersey",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_NJ",
+      "ordinal": 34,
+      "jurisdiction": "NJ",
+      "duplicate_ordinal": null,
+      "first_column": "CU",
+      "last_column": "CW",
+      "fields": {
+        "id": {
+          "column_index": 99,
+          "column_letter": "CU",
+          "header": "NJ ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 100,
+          "column_letter": "CV",
+          "header": "NJ Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 101,
+          "column_letter": "CW",
+          "header": "NJ Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_ND",
+      "display_name": "North Dakota",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_ND",
+      "ordinal": 35,
+      "jurisdiction": "ND",
+      "duplicate_ordinal": null,
+      "first_column": "CX",
+      "last_column": "CZ",
+      "fields": {
+        "id": {
+          "column_index": 102,
+          "column_letter": "CX",
+          "header": "ND ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 103,
+          "column_letter": "CY",
+          "header": "ND Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 104,
+          "column_letter": "CZ",
+          "header": "ND Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_OH",
+      "display_name": "Ohio",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_OH",
+      "ordinal": 36,
+      "jurisdiction": "OH",
+      "duplicate_ordinal": null,
+      "first_column": "DA",
+      "last_column": "DC",
+      "fields": {
+        "id": {
+          "column_index": 105,
+          "column_letter": "DA",
+          "header": "OH ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 106,
+          "column_letter": "DB",
+          "header": "OH Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 107,
+          "column_letter": "DC",
+          "header": "OH Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_OK",
+      "display_name": "Oklahoma",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_OK",
+      "ordinal": 37,
+      "jurisdiction": "OK",
+      "duplicate_ordinal": null,
+      "first_column": "DD",
+      "last_column": "DF",
+      "fields": {
+        "id": {
+          "column_index": 108,
+          "column_letter": "DD",
+          "header": "OK ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 109,
+          "column_letter": "DE",
+          "header": "OK Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 110,
+          "column_letter": "DF",
+          "header": "OK Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_OR",
+      "display_name": "Oregon",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_OR",
+      "ordinal": 38,
+      "jurisdiction": "OR",
+      "duplicate_ordinal": null,
+      "first_column": "DG",
+      "last_column": "DI",
+      "fields": {
+        "id": {
+          "column_index": 111,
+          "column_letter": "DG",
+          "header": "OR ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 112,
+          "column_letter": "DH",
+          "header": "OR Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 113,
+          "column_letter": "DI",
+          "header": "OR Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_PA",
+      "display_name": "Pennsylvania",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_PA",
+      "ordinal": 39,
+      "jurisdiction": "PA",
+      "duplicate_ordinal": null,
+      "first_column": "DJ",
+      "last_column": "DL",
+      "fields": {
+        "id": {
+          "column_index": 114,
+          "column_letter": "DJ",
+          "header": "PA ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 115,
+          "column_letter": "DK",
+          "header": "PA Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 116,
+          "column_letter": "DL",
+          "header": "PA Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_RI",
+      "display_name": "Rhode Island",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_RI",
+      "ordinal": 40,
+      "jurisdiction": "RI",
+      "duplicate_ordinal": null,
+      "first_column": "DM",
+      "last_column": "DO",
+      "fields": {
+        "id": {
+          "column_index": 117,
+          "column_letter": "DM",
+          "header": "RI ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 118,
+          "column_letter": "DN",
+          "header": "RI Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 119,
+          "column_letter": "DO",
+          "header": "RI Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_SC",
+      "display_name": "South Carolina",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_SC",
+      "ordinal": 41,
+      "jurisdiction": "SC",
+      "duplicate_ordinal": null,
+      "first_column": "DP",
+      "last_column": "DR",
+      "fields": {
+        "id": {
+          "column_index": 120,
+          "column_letter": "DP",
+          "header": "SC ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 121,
+          "column_letter": "DQ",
+          "header": "SC Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 122,
+          "column_letter": "DR",
+          "header": "SC Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_SD",
+      "display_name": "South Dakota",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_SD",
+      "ordinal": 42,
+      "jurisdiction": "SD",
+      "duplicate_ordinal": null,
+      "first_column": "DS",
+      "last_column": "DU",
+      "fields": {
+        "id": {
+          "column_index": 123,
+          "column_letter": "DS",
+          "header": "SD ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 124,
+          "column_letter": "DT",
+          "header": "SD Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 125,
+          "column_letter": "DU",
+          "header": "SD Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_TN",
+      "display_name": "Tennessee",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_TN",
+      "ordinal": 43,
+      "jurisdiction": "TN",
+      "duplicate_ordinal": null,
+      "first_column": "DV",
+      "last_column": "DX",
+      "fields": {
+        "id": {
+          "column_index": 126,
+          "column_letter": "DV",
+          "header": "TN ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 127,
+          "column_letter": "DW",
+          "header": "TN Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 128,
+          "column_letter": "DX",
+          "header": "TN Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_TX",
+      "display_name": "Texas",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_TX",
+      "ordinal": 44,
+      "jurisdiction": "TX",
+      "duplicate_ordinal": null,
+      "first_column": "DY",
+      "last_column": "EA",
+      "fields": {
+        "id": {
+          "column_index": 129,
+          "column_letter": "DY",
+          "header": "TX ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 130,
+          "column_letter": "DZ",
+          "header": "TX Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 131,
+          "column_letter": "EA",
+          "header": "TX Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_UT",
+      "display_name": "Utah",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_UT",
+      "ordinal": 45,
+      "jurisdiction": "UT",
+      "duplicate_ordinal": null,
+      "first_column": "EB",
+      "last_column": "ED",
+      "fields": {
+        "id": {
+          "column_index": 132,
+          "column_letter": "EB",
+          "header": "UT ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 133,
+          "column_letter": "EC",
+          "header": "UT Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 134,
+          "column_letter": "ED",
+          "header": "UT Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_VT",
+      "display_name": "Vermont",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_VT",
+      "ordinal": 46,
+      "jurisdiction": "VT",
+      "duplicate_ordinal": null,
+      "first_column": "EE",
+      "last_column": "EG",
+      "fields": {
+        "id": {
+          "column_index": 135,
+          "column_letter": "EE",
+          "header": "VT ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 136,
+          "column_letter": "EF",
+          "header": "VT Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 137,
+          "column_letter": "EG",
+          "header": "VT Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_VA_1",
+      "display_name": "Virginia (1)",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_VA_1",
+      "ordinal": 47,
+      "jurisdiction": "VA",
+      "duplicate_ordinal": 1,
+      "first_column": "EH",
+      "last_column": "EJ",
+      "fields": {
+        "id": {
+          "column_index": 138,
+          "column_letter": "EH",
+          "header": "VA ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "DUPLICATE_HEADER"
+          ]
+        },
+        "text": {
+          "column_index": 139,
+          "column_letter": "EI",
+          "header": "VA Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE",
+            "DUPLICATE_HEADER"
+          ]
+        },
+        "uri": {
+          "column_index": 140,
+          "column_letter": "EJ",
+          "header": "VA Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "DUPLICATE_HEADER"
+          ]
+        }
+      }
+    },
+    {
+      "group_key": "STATE_VA_2",
+      "display_name": "Virginia (2)",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_VA_2",
+      "ordinal": 48,
+      "jurisdiction": "VA",
+      "duplicate_ordinal": 2,
+      "first_column": "EK",
+      "last_column": "EM",
+      "fields": {
+        "id": {
+          "column_index": 141,
+          "column_letter": "EK",
+          "header": "VA ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "DUPLICATE_HEADER"
+          ]
+        },
+        "text": {
+          "column_index": 142,
+          "column_letter": "EL",
+          "header": "VA Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE",
+            "DUPLICATE_HEADER"
+          ]
+        },
+        "uri": {
+          "column_index": 143,
+          "column_letter": "EM",
+          "header": "VA Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "DUPLICATE_HEADER"
+          ]
+        }
+      }
+    },
+    {
+      "group_key": "STATE_WA",
+      "display_name": "Washington",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_WA",
+      "ordinal": 49,
+      "jurisdiction": "WA",
+      "duplicate_ordinal": null,
+      "first_column": "EN",
+      "last_column": "EP",
+      "fields": {
+        "id": {
+          "column_index": 144,
+          "column_letter": "EN",
+          "header": "WA ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 145,
+          "column_letter": "EO",
+          "header": "WA Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 146,
+          "column_letter": "EP",
+          "header": "WA Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_WV",
+      "display_name": "West Virginia",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_WV",
+      "ordinal": 50,
+      "jurisdiction": "WV",
+      "duplicate_ordinal": null,
+      "first_column": "EQ",
+      "last_column": "ES",
+      "fields": {
+        "id": {
+          "column_index": 147,
+          "column_letter": "EQ",
+          "header": "WV ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 148,
+          "column_letter": "ER",
+          "header": "WV Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 149,
+          "column_letter": "ES",
+          "header": "WV Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_WI",
+      "display_name": "Wisconsin",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_WI",
+      "ordinal": 51,
+      "jurisdiction": "WI",
+      "duplicate_ordinal": null,
+      "first_column": "ET",
+      "last_column": "EV",
+      "fields": {
+        "id": {
+          "column_index": 150,
+          "column_letter": "ET",
+          "header": "WI ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 151,
+          "column_letter": "EU",
+          "header": "WI Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 152,
+          "column_letter": "EV",
+          "header": "WI Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "STATE_WY",
+      "display_name": "Wyoming",
+      "group_type": "STATE_STANDARD",
+      "catalog_key": "STATE_WY",
+      "ordinal": 52,
+      "jurisdiction": "WY",
+      "duplicate_ordinal": null,
+      "first_column": "EW",
+      "last_column": "EY",
+      "fields": {
+        "id": {
+          "column_index": 153,
+          "column_letter": "EW",
+          "header": "WY ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 154,
+          "column_letter": "EX",
+          "header": "WY Standard Text ",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "TRAILING_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 155,
+          "column_letter": "EY",
+          "header": "WY Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_NCHSE",
+      "display_name": "National Consortium for Health Science Education",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_NCHSE",
+      "ordinal": 53,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "EZ",
+      "last_column": "FB",
+      "fields": {
+        "id": {
+          "column_index": 156,
+          "column_letter": "EZ",
+          "header": "National Consortium for Health Science Education ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 157,
+          "column_letter": "FA",
+          "header": "National Consortium for Health Science Education Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 158,
+          "column_letter": "FB",
+          "header": "National Consortium for Health Science Education Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_MICROSOFT",
+      "display_name": "Microsoft Certification",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_MICROSOFT",
+      "ordinal": 54,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "FC",
+      "last_column": "FE",
+      "fields": {
+        "id": {
+          "column_index": 159,
+          "column_letter": "FC",
+          "header": "Microsoft  Certification ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "DOUBLE_SPACE"
+          ]
+        },
+        "text": {
+          "column_index": 160,
+          "column_letter": "FD",
+          "header": "Microsoft  Certification Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "DOUBLE_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 161,
+          "column_letter": "FE",
+          "header": "Microsoft  Certification Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "DOUBLE_SPACE"
+          ]
+        }
+      }
+    },
+    {
+      "group_key": "IND_NHA",
+      "display_name": "National Healthcareer Association",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_NHA",
+      "ordinal": 55,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "FF",
+      "last_column": "FH",
+      "fields": {
+        "id": {
+          "column_index": 162,
+          "column_letter": "FF",
+          "header": "National Healthcareer Association ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 163,
+          "column_letter": "FG",
+          "header": "National Healthcareer Association Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 164,
+          "column_letter": "FH",
+          "header": "National Healthcareer Association Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_NCCER",
+      "display_name": "NCCER",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_NCCER",
+      "ordinal": 56,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "FI",
+      "last_column": "FK",
+      "fields": {
+        "id": {
+          "column_index": 165,
+          "column_letter": "FI",
+          "header": "NCCER ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 166,
+          "column_letter": "FJ",
+          "header": "NCCER Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 167,
+          "column_letter": "FK",
+          "header": "NCCER Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_COMPTIA",
+      "display_name": "CompTIA",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_COMPTIA",
+      "ordinal": 57,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "FL",
+      "last_column": "FN",
+      "fields": {
+        "id": {
+          "column_index": 168,
+          "column_letter": "FL",
+          "header": "CompTIA ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 169,
+          "column_letter": "FM",
+          "header": "CompTIA Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "unresolved": {
+          "column_index": 170,
+          "column_letter": "FN",
+          "header": "CompTIA Standard ID",
+          "field_role": "UNRESOLVED",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "ROLE_LABEL_MISMATCH"
+          ],
+          "candidate_roles": [
+            "STANDARD_URI",
+            "STANDARD_ID"
+          ],
+          "decision_ref": "OD-11"
+        }
+      }
+    },
+    {
+      "group_key": "IND_AUTODESK",
+      "display_name": "Autodesk",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_AUTODESK",
+      "ordinal": 58,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "FO",
+      "last_column": "FQ",
+      "fields": {
+        "id": {
+          "column_index": 171,
+          "column_letter": "FO",
+          "header": "Autodesk ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 172,
+          "column_letter": "FP",
+          "header": "Autodesk Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 173,
+          "column_letter": "FQ",
+          "header": "Autodesk Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_OSHA",
+      "display_name": "OSHA",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_OSHA",
+      "ordinal": 59,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "FR",
+      "last_column": "FT",
+      "fields": {
+        "id": {
+          "column_index": 174,
+          "column_letter": "FR",
+          "header": "OSHA ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 175,
+          "column_letter": "FS",
+          "header": "OSHA Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 176,
+          "column_letter": "FT",
+          "header": "OSHA Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_ASE",
+      "display_name": "ASE",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_ASE",
+      "ordinal": 60,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "FU",
+      "last_column": "FW",
+      "fields": {
+        "id": {
+          "column_index": 177,
+          "column_letter": "FU",
+          "header": "ASE ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 178,
+          "column_letter": "FV",
+          "header": "ASE Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 179,
+          "column_letter": "FW",
+          "header": "ASE Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_NOCTI",
+      "display_name": "NOCTI",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_NOCTI",
+      "ordinal": 61,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "FX",
+      "last_column": "FZ",
+      "fields": {
+        "id": {
+          "column_index": 180,
+          "column_letter": "FX",
+          "header": "NOCTI ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 181,
+          "column_letter": "FY",
+          "header": "NOCTI Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 182,
+          "column_letter": "FZ",
+          "header": "NOCTI Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_ADOBE",
+      "display_name": "Adobe",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_ADOBE",
+      "ordinal": 62,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "GA",
+      "last_column": "GC",
+      "fields": {
+        "id": {
+          "column_index": 183,
+          "column_letter": "GA",
+          "header": "Adobe ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 184,
+          "column_letter": "GB",
+          "header": "Adobe Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 185,
+          "column_letter": "GC",
+          "header": "Adobe Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_AWS",
+      "display_name": "AWS",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_AWS",
+      "ordinal": 63,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "GD",
+      "last_column": "GF",
+      "fields": {
+        "id": {
+          "column_index": 186,
+          "column_letter": "GD",
+          "header": "AWS ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 187,
+          "column_letter": "GE",
+          "header": "AWS Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 188,
+          "column_letter": "GF",
+          "header": "AWS Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_CISCO",
+      "display_name": "Cisco",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_CISCO",
+      "ordinal": 64,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "GG",
+      "last_column": "GI",
+      "fields": {
+        "id": {
+          "column_index": 189,
+          "column_letter": "GG",
+          "header": "Cisco ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 190,
+          "column_letter": "GH",
+          "header": "Cisco Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 191,
+          "column_letter": "GI",
+          "header": "Cisco Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_AWS_WELDING",
+      "display_name": "American Welding Society",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_AWS_WELDING",
+      "ordinal": 65,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "GJ",
+      "last_column": "GL",
+      "fields": {
+        "id": {
+          "column_index": 192,
+          "column_letter": "GJ",
+          "header": "American Welding Society ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 193,
+          "column_letter": "GK",
+          "header": "American Welding Society Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 194,
+          "column_letter": "GL",
+          "header": "American Welding Society Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_NATE_RTW",
+      "display_name": "NATE Ready-to-Work Certificate",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_NATE_RTW",
+      "ordinal": 66,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "GM",
+      "last_column": "GO",
+      "fields": {
+        "id": {
+          "column_index": 195,
+          "column_letter": "GM",
+          "header": "NATE Ready-to-Work Certificate ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 196,
+          "column_letter": "GN",
+          "header": "NATE Ready-to-Work Certificate Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 197,
+          "column_letter": "GO",
+          "header": "NATE Ready-to-Work Certificate Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_EPA_608",
+      "display_name": "EPA Section 608 Certification",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_EPA_608",
+      "ordinal": 67,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "GP",
+      "last_column": "GR",
+      "fields": {
+        "id": {
+          "column_index": 198,
+          "column_letter": "GP",
+          "header": "EPA Section 608 Certification ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 199,
+          "column_letter": "GQ",
+          "header": "EPA Section 608 Certification Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 200,
+          "column_letter": "GR",
+          "header": "EPA Section 608 Certification Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_ELEC_PREAPP",
+      "display_name": "Electrical Pre-Apprenticeship Certification",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_ELEC_PREAPP",
+      "ordinal": 68,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "GS",
+      "last_column": "GU",
+      "fields": {
+        "id": {
+          "column_index": 201,
+          "column_letter": "GS",
+          "header": "Electrical Pre-Apprenticeship Certification ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 202,
+          "column_letter": "GT",
+          "header": "Electrical Pre-Apprenticeship Certification Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 203,
+          "column_letter": "GU",
+          "header": "Electrical Pre-Apprenticeship Certification Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_CESW",
+      "display_name": "Certified Electrical Safety Worker",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_CESW",
+      "ordinal": 69,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "GV",
+      "last_column": "GX",
+      "fields": {
+        "id": {
+          "column_index": 204,
+          "column_letter": "GV",
+          "header": "Certified Electrical Safety Worker ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 205,
+          "column_letter": "GW",
+          "header": "Certified Electrical Safety Worker Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 206,
+          "column_letter": "GX",
+          "header": "Certified Electrical Safety Worker Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_NFPA_70E",
+      "display_name": "NFPA 70E Electrical Safety",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_NFPA_70E",
+      "ordinal": 70,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "GY",
+      "last_column": "HA",
+      "fields": {
+        "id": {
+          "column_index": 207,
+          "column_letter": "GY",
+          "header": "NFPA 70E Electrical Safety\u200b ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "ZERO_WIDTH_SPACE"
+          ]
+        },
+        "text": {
+          "column_index": 208,
+          "column_letter": "GZ",
+          "header": "NFPA 70E Electrical Safety\u200b Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "ZERO_WIDTH_SPACE"
+          ]
+        },
+        "uri": {
+          "column_index": 209,
+          "column_letter": "HA",
+          "header": "NFPA 70E Electrical Safety\u200b Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": [
+            "ZERO_WIDTH_SPACE"
+          ]
+        }
+      }
+    },
+    {
+      "group_key": "IND_NABCEP_PVA",
+      "display_name": "NABCEP PV Associate (PVA) (Entry Level)",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_NABCEP_PVA",
+      "ordinal": 71,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "HB",
+      "last_column": "HD",
+      "fields": {
+        "id": {
+          "column_index": 210,
+          "column_letter": "HB",
+          "header": "NABCEP PV Associate (PVA) (Entry Level) ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 211,
+          "column_letter": "HC",
+          "header": "NABCEP PV Associate (PVA) (Entry Level) Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 212,
+          "column_letter": "HD",
+          "header": "NABCEP PV Associate (PVA) (Entry Level) Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_GWO",
+      "display_name": "GWO (Global Wind Organisation) Certification",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_GWO",
+      "ordinal": 72,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "HE",
+      "last_column": "HG",
+      "fields": {
+        "id": {
+          "column_index": 213,
+          "column_letter": "HE",
+          "header": "GWO (Global Wind Organisation) Certification ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 214,
+          "column_letter": "HF",
+          "header": "GWO (Global Wind Organisation) Certification Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 215,
+          "column_letter": "HG",
+          "header": "GWO (Global Wind Organisation) Certification Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_LEED_GA",
+      "display_name": "USGBC LEED Green Associate",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_LEED_GA",
+      "ordinal": 73,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "HH",
+      "last_column": "HJ",
+      "fields": {
+        "id": {
+          "column_index": 216,
+          "column_letter": "HH",
+          "header": "USGBC LEED Green Associate ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 217,
+          "column_letter": "HI",
+          "header": "USGBC LEED Green Associate Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 218,
+          "column_letter": "HJ",
+          "header": "USGBC LEED Green Associate Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_QBO_CU",
+      "display_name": "Intuit QuickBooks Online Certified User",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_QBO_CU",
+      "ordinal": 74,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "HK",
+      "last_column": "HM",
+      "fields": {
+        "id": {
+          "column_index": 219,
+          "column_letter": "HK",
+          "header": "Intuit QuickBooks Online Certified User ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 220,
+          "column_letter": "HL",
+          "header": "Intuit QuickBooks Online Certified User Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 221,
+          "column_letter": "HM",
+          "header": "Intuit QuickBooks Online Certified User Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_ESB",
+      "display_name": "Entrepreneurship & Small Business (ESB)",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_ESB",
+      "ordinal": 75,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "HN",
+      "last_column": "HP",
+      "fields": {
+        "id": {
+          "column_index": 222,
+          "column_letter": "HN",
+          "header": "Entrepreneurship & Small Business (ESB) ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 223,
+          "column_letter": "HO",
+          "header": "Entrepreneurship & Small Business (ESB) Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 224,
+          "column_letter": "HP",
+          "header": "Entrepreneurship & Small Business (ESB) Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_PMI_PMR",
+      "display_name": "PMI Project Management Ready",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_PMI_PMR",
+      "ordinal": 76,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "HQ",
+      "last_column": "HS",
+      "fields": {
+        "id": {
+          "column_index": 225,
+          "column_letter": "HQ",
+          "header": "PMI Project Management Ready ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 226,
+          "column_letter": "HR",
+          "header": "PMI Project Management Ready Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 227,
+          "column_letter": "HS",
+          "header": "PMI Project Management Ready Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_CERTIPORT_PC",
+      "display_name": "Certiport Professional Communication Certification",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_CERTIPORT_PC",
+      "ordinal": 77,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "HT",
+      "last_column": "HV",
+      "fields": {
+        "id": {
+          "column_index": 228,
+          "column_letter": "HT",
+          "header": "Certiport Professional Communication Certification ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 229,
+          "column_letter": "HU",
+          "header": "Certiport Professional Communication Certification Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 230,
+          "column_letter": "HV",
+          "header": "Certiport Professional Communication Certification Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    },
+    {
+      "group_key": "IND_IC3",
+      "display_name": "IC3 Certification",
+      "group_type": "INDUSTRY_OR_CREDENTIAL",
+      "catalog_key": "IND_IC3",
+      "ordinal": 78,
+      "jurisdiction": null,
+      "duplicate_ordinal": null,
+      "first_column": "HW",
+      "last_column": "HY",
+      "fields": {
+        "id": {
+          "column_index": 231,
+          "column_letter": "HW",
+          "header": "IC3 Certification ID",
+          "field_role": "STANDARD_ID",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "text": {
+          "column_index": 232,
+          "column_letter": "HX",
+          "header": "IC3 Certification Standard Text",
+          "field_role": "STANDARD_TEXT",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        },
+        "uri": {
+          "column_index": 233,
+          "column_letter": "HY",
+          "header": "IC3 Certification Standard URI",
+          "field_role": "STANDARD_URI",
+          "column_role": "CATALOG_ALIGNMENT",
+          "requiredness": "UNDECIDED",
+          "header_anomalies": []
+        }
+      }
+    }
+  ]
+}
