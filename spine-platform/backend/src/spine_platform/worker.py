@@ -23,9 +23,12 @@ from urllib.parse import urlsplit
 from sqlalchemy.engine import Engine
 
 from spine_platform.crawl.guard import UnsafeTargetError, fetch_public_https
+from spine_platform.enrichment.service import run_enrichment_job
 from spine_platform.generation.pipeline import ChatProvider, UnconfiguredProvider
 from spine_platform.generation.service import run_generation_job
 from spine_platform.jobs import queue
+from spine_platform.k12.service import run_k12_job
+from spine_platform.llm.bedrock import ProviderError, provider_from_environment
 from spine_platform.spines.crawl import CRAWL_JOB_KIND, run_crawl_job
 
 logger = logging.getLogger(__name__)
@@ -66,6 +69,10 @@ def process_once(
     try:
         if job.kind == "GENERATE_SPINE":
             result = run_generation_job(engine, job, provider or UnconfiguredProvider())
+        elif job.kind == "ENRICH_SPINE":
+            result = run_enrichment_job(engine, job, provider or UnconfiguredProvider())
+        elif job.kind == "GENERATE_K12":
+            result = run_k12_job(engine, job, provider or UnconfiguredProvider())
         elif job.kind == CRAWL_JOB_KIND and "library_source_id" in job.payload:
             result = run_crawl_job(engine, job)
         else:
@@ -134,6 +141,18 @@ def run(stop: Event, path: Path, *, interval: float = HEARTBEAT_SECONDS) -> None
         path.unlink(missing_ok=True)
 
 
+def _configured_provider() -> ChatProvider | None:
+    """The Bedrock provider when configured.
+
+    None leaves model-backed jobs to fail closed in UnconfiguredProvider.
+    """
+    try:
+        return provider_from_environment()
+    except ProviderError:
+        logger.warning("model provider is not configured; model-backed jobs will fail closed")
+        return None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -154,7 +173,7 @@ def main() -> int:
         engine = engine_from_secret(secret_arn, os.environ["SPINE_DB_CA_FILE"])
         owner = f"worker-{os.getpid()}-{uuid.uuid4().hex[:8]}"
         try:
-            serve(stop, path, engine, owner=owner)
+            serve(stop, path, engine, owner=owner, provider=_configured_provider())
         finally:
             engine.dispose()
     else:

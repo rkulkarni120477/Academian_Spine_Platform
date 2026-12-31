@@ -51,9 +51,7 @@ class FakeProvider:
 
 
 def _reply(*usmos: str, subject: str = "Networking") -> str:
-    rows = [
-        {"k12_subject": subject, "usmo": usmo, "objectives": [], "refs": []} for usmo in usmos
-    ]
+    rows = [{"k12_subject": subject, "usmo": usmo, "objectives": [], "refs": []} for usmo in usmos]
     return json.dumps({"rows": rows})
 
 
@@ -176,14 +174,18 @@ def test_worker_creates_a_new_draft_and_leaves_existing_versions(api, database):
     assert result["row_count"] == 2
 
     with database.begin() as c:
-        row = c.execute(
-            sa.text(
-                "SELECT course_id_national, national_cluster, national_skill_statement, "
-                "usmo_objectives, k12_fields, certificates FROM spine_rows "
-                "WHERE spine_version_id = :v ORDER BY row_order LIMIT 1"
-            ),
-            {"v": versions[1]["id"]},
-        ).mappings().one()
+        row = (
+            c.execute(
+                sa.text(
+                    "SELECT course_id_national, national_cluster, national_skill_statement, "
+                    "usmo_objectives, k12_fields, certificates FROM spine_rows "
+                    "WHERE spine_version_id = :v ORDER BY row_order LIMIT 1"
+                ),
+                {"v": versions[1]["id"]},
+            )
+            .mappings()
+            .one()
+        )
     assert row["course_id_national"] == "K12-IT-NET-001"
     assert row["national_cluster"] == "Information Technology"
     assert row["national_skill_statement"] == "Compare network topologies."

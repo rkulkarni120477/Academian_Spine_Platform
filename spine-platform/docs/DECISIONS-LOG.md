@@ -617,3 +617,36 @@ Reference: `app/services/taxonomy/{service,models}.py`, `POST /api/v1/usmo/taxon
 - **Tests.** `backend/tests/test_taxonomy_api.py`: 8 pass (with the schema guards, 14 in total). They cover ADMIN-only import, bad type and file refusals, duplicates, the inactive flag, reads by role, cross-tenant isolation, the tenant-scoped helper, and API-role immutability.
 
 **Open question (for the user).** Migration 0008 (library sources) dropped the legacy library tables when they were empty, which goes against "do not replace legacy tables". Should it be reverted, with the legacy library tables restored and the new library tables given new names?
+
+## Phase E slice 15: enrichment, CRE and national exports, crosswalk, object-storage plan
+
+- **Library tables.** The new library tables are `tenant_library_sources`, `spine_source_bindings`. The legacy `library_sources`, `library_source_revisions` and `spine_library_bindings` are left untouched, as decided. Migration 0008 no longer drops anything. This closes the open question in slice 14.
+- **Legacy catalogue tables.** Also left untouched. The catalogue tables are `tenant_catalog_versions`, `tenant_catalog_items` and `alignments`. The local database was rebuilt from migrations, with seed passwords kept.
+- **Bedrock provider (`llm/bedrock.py`).** Converse API through boto3, no new dependency. The model id and region come from `BEDROCK_MODEL_ID` and `AWS_REGION`. `AWS_BEARER_TOKEN_BEDROCK` is read by botocore and is never copied or logged. The provider fails closed when unset.
+- **Model deviation.** `.env` sets `BEDROCK_MODEL_ID` to Haiku 4.5 (`anthropic.claude-haiku-4-5-20251001-v1:0`). The request named Haiku 5.5, and the user chose to keep Haiku 4.5 for now. Change the one setting to switch.
+- **Provider deviation.** The architecture says Bedrock only, and the bearer token in `.env` is a Bedrock key, so the design holds. The bearer token is a long-lived secret in a local, gitignored file. Production must use IAM task roles, not a bearer token.
+- **CRE export (`export/cre/service.py`, `GET .../cre-export`).** Same gates as the reference: reader role; viewers see PUBLISHED only; status APPROVED or PUBLISHED; mechanical check; blocking conditions return 409 with fixed codes only. Headers carry the SHA-256, row count and warning codes.
+- **National export (`export/national_service.py`, `GET .../export/{csv|xlsx}`).** Same gates. CSV uses the existing 14-column builder. XLSX is ported from the reference's `build_xlsx`. The parity golden for national XLSX is still stale (see the earlier open question).
+- **Crosswalk (`crosswalk/`).** Ships disabled behind `SPINE_CROSSWALK_ENABLED` (decision 8). Status is always available. Candidates and generate return 404 when disabled. Generate is admin-only and returns 501 when enabled, as in the reference.
+- **Enrichment.** Port of the reference service and graph (`enrichment/`). Changes are proposed through `agents/governance.propose` (`UPDATE_ROWS`, one proposal per row), so they need human approval (INV-3, INV-6). Migration 0020. Routes: `POST /api/v1/spines/{id}/enrichment-jobs` (202) and `GET /api/v1/enrichment-jobs/{id}`. Worker dispatch wired for `ENRICH_SPINE`.
+- **Enrichment deviations.** The reference copies a version for enrichment. The target does not: proposals only, because the invariant forbids agent writes to spine rows. The reference's refusal on approved CRE mappings is not ported, since nothing is copied. Retries after a partial proposal write can duplicate proposals, because each row is its own transaction. The reference's evidence model is absent, so the optional model excerpt is checked against the catalogue title.
+- **Open: applying approved enrichment.** `agents/governance.commit_approved` takes an apply callable, but no approved `UPDATE_ROWS` change is written to `spine_rows` yet. The approval flow records approval only. Decision needed: which role writes the approved change, and whether a human-engine apply path is acceptable (the worker role has no UPDATE on spine rows, by design).
+- **USMO normalisation.** The reference's USMO wording repair (`repair_usmo_wording`) sits in the K-12 fill logic. It is covered by the K-12 port, not a separate module. The `NORMALIZE_USMO` proposal action exists in governance.
+- **Object storage.** Planning document only: `docs/PHASE-E-OBJECT-STORAGE-PLAN.md`. Nothing built or created in AWS. The reference has no S3 code.
+- **Tests.** Enrichment: 22 pass with the governance suite (agent report). Export and crosswalk HTTP tests are in `tests/test_exports_api.py`; they pass as of slice 16.
+
+## Phase E slice 16: K-12 generation wiring, worker provider, export test fixes
+
+- **K-12 port (`k12/`).** Ported from the reference K-12 modules: build, fill, assessment, prompts and the generation run. The run is a plain function chain, not a LangGraph graph (deviation: the LangGraph layer is Phase F; the K-12 steps are deterministic before any model call).
+- **Routes.** `POST /api/v1/spines/{spine_id}/k12-generation-jobs` (202, `generation.enqueue`, writers only) and `GET /api/v1/k12-generation-jobs/{job_id}` (`generation.read_status`; requester or ADMIN, else 404). The body is strict (`extra="forbid"`). `source_links` is a mapping of reference link keys to URLs, as the service expects; the service validates keys and URL length.
+- **Worker.** `GENERATE_K12` dispatches to `run_k12_job`. The worker now gets the Bedrock provider from `provider_from_environment()`. When the provider is not configured, it is `None` and each model-backed job fails closed in `UnconfiguredProvider`.
+- **Packaging.** `pyproject.toml` package-data now includes `spine_platform.k12` prompts (`prompts/*.txt`).
+- **K-12 deviations to review.**
+  - Advisory lock instead of `FOR UPDATE` when writing the new version (same single-writer intent; the reference uses row locking).
+  - Taxonomy is used only for unknown-subject warnings; the subject is not blocking.
+  - `usmo_id` is left blank on generated rows.
+  - The crawl stage is not ported. URL extracts are reported as not read.
+- **Open decision (K-12 ownership).** The K-12 writer check uses `require_spine_writer`, so a CREATOR must own the spine. The user's answer on concept ownership was that CREATOR is not limited to owned spines (mirrors the reference). Decide whether K-12 follows that answer or keeps the owner check.
+- **Export tests fixed.** The seed for published rows runs under `SET LOCAL session_replication_role = replica` (superuser setup only), because the production trigger forbids rows in a PUBLISHED version. The CRE test now seeds one approved concept, an active `IND_AWS` catalogue item, an approved alignment, and a `K12_SUBJECT` taxonomy node. Its row-count assertion changed from `0` to `1`: the old value held only because nothing was seeded. The national export tests (`csv`, `xlsx`, viewer and draft gates) pass with the real data path.
+- **Tests added.** `tests/test_k12_api.py` (4 pass): creator queues and reads; viewer refused (403); other tenant refused (404) on queue and read; unknown body fields refused (422).
+- **Open question (apply step).** Unchanged from slice 15: approved enrichment is not yet written to `spine_rows`.

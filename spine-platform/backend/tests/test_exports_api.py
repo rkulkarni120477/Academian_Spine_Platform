@@ -31,15 +31,93 @@ CSV_HEADER_LINE = ",".join(NATIONAL_HEADER)
 
 
 def _seed_published_row(database):
+    row_id = uuid.uuid4()
     columns = ", ".join(GOOD_ROW)
     placeholders = ", ".join(f":{name}" for name in GOOD_ROW)
+    # Setup only: the production trigger forbids rows in a PUBLISHED version. Suspend user
+    # triggers for this one superuser transaction so the fixture can build a published spine.
     with database.begin() as c:
+        c.execute(sa.text("SET LOCAL session_replication_role = replica"))
         c.execute(
             sa.text(
                 "INSERT INTO spine_rows (id, tenant_id, spine_version_id, row_order, certificates, "
                 f"{columns}) VALUES (:id, :t, :version, 1, '[]', {placeholders})"
             ),
-            {"id": uuid.uuid4(), "t": TENANT_A, "version": PUBLISHED_VERSION, **GOOD_ROW},
+            {"id": row_id, "t": TENANT_A, "version": PUBLISHED_VERSION, **GOOD_ROW},
+        )
+    return row_id
+
+
+def _seed_approved_authority(database, row_id):
+    """One approved concept on the row, aligned to an active catalogue item.
+
+    The CRE export blocks with CRE_NO_AUTHORITY_VALUES unless approved authority data exists.
+    Setup only, under the same superuser trigger suspension as the row seed.
+    """
+    usmo_id = uuid.uuid4()
+    concept_id = uuid.uuid4()
+    version_id = uuid.uuid4()
+    item_id = uuid.uuid4()
+    with database.begin() as c:
+        c.execute(sa.text("SET LOCAL session_replication_role = replica"))
+        c.execute(
+            sa.text(
+                "INSERT INTO tenant_taxonomy_nodes (id, tenant_id, taxonomy_type, code, name, "
+                "created_by) VALUES (:id, :t, 'K12_SUBJECT', 'MATH', 'Mathematics', :creator)"
+            ),
+            {"id": uuid.uuid4(), "t": TENANT_A, "creator": CREATOR},
+        )
+        c.execute(
+            sa.text(
+                "INSERT INTO usmo_entries (id, tenant_id, usmo_id, title, k12_subject_code, "
+                "created_by) VALUES (:id, :t, 'USMO-TEST-1', 'Test USMO entry', 'MATH', :creator)"
+            ),
+            {"id": usmo_id, "t": TENANT_A, "creator": CREATOR},
+        )
+        c.execute(
+            sa.text(
+                "INSERT INTO concepts (id, tenant_id, spine_row_id, usmo_entry_id, label, "
+                "status, created_by, decided_by, decided_at) VALUES (:id, :t, :row, :usmo, "
+                "'Test concept', 'APPROVED', :creator, :sme, now())"
+            ),
+            {
+                "id": concept_id,
+                "t": TENANT_A,
+                "row": row_id,
+                "usmo": usmo_id,
+                "creator": CREATOR,
+                "sme": SME,
+            },
+        )
+        c.execute(
+            sa.text(
+                "INSERT INTO tenant_catalog_versions (id, tenant_id, catalog_key, version_label, "
+                "status, created_by, activated_at) VALUES (:id, :t, 'IND_AWS', 'test-1', "
+                "'ACTIVE', :creator, now())"
+            ),
+            {"id": version_id, "t": TENANT_A, "creator": CREATOR},
+        )
+        c.execute(
+            sa.text(
+                "INSERT INTO tenant_catalog_items (id, tenant_id, catalog_version_id, "
+                "external_id, title) VALUES (:id, :t, :version, 'AWS-TEST-1', 'Test item')"
+            ),
+            {"id": item_id, "t": TENANT_A, "version": version_id},
+        )
+        c.execute(
+            sa.text(
+                "INSERT INTO alignments (id, tenant_id, concept_id, catalog_item_id, "
+                "alignment_type, status, created_by, decided_by, decided_at) VALUES (:id, :t, "
+                ":concept, :item, 'ALIGNED_TO', 'APPROVED', :creator, :sme, now())"
+            ),
+            {
+                "id": uuid.uuid4(),
+                "t": TENANT_A,
+                "concept": concept_id,
+                "item": item_id,
+                "creator": CREATOR,
+                "sme": SME,
+            },
         )
 
 
@@ -82,7 +160,7 @@ def test_draft_versions_cannot_be_exported_and_other_tenants_see_nothing(api):  
 
 
 def test_cre_export_returns_the_workbook_with_headers(api, database):  # noqa: F811
-    _seed_published_row(database)
+    _seed_approved_authority(database, _seed_published_row(database))
     client = TestClient(create_app())
     response = client.get(
         f"/api/v1/spines/{PUBLISHED_SPINE}/versions/{PUBLISHED_VERSION}/cre-export",
@@ -91,7 +169,8 @@ def test_cre_export_returns_the_workbook_with_headers(api, database):  # noqa: F
     assert response.status_code == 200, response.text
     assert "spreadsheetml" in response.headers["content-type"]
     assert len(response.headers["X-Content-SHA256"]) == 64
-    assert response.headers["X-CRE-Row-Count"] == "0"
+    # One approved concept, aligned to one active catalogue item, gives one CRE row.
+    assert response.headers["X-CRE-Row-Count"] == "1"
     draft = client.get(
         f"/api/v1/spines/{DRAFT_SPINE}/versions/{DRAFT_VERSION}/cre-export",
         headers=headers(CREATOR, TENANT_A),

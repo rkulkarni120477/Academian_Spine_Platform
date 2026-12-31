@@ -36,10 +36,13 @@ from spine_platform.catalogues import alignments as spine_alignments
 from spine_platform.catalogues import service as spine_catalogues
 from spine_platform.crosswalk import crosswalk_enabled
 from spine_platform.db.session import engine_from_secret
+from spine_platform.enrichment import apply as spine_enrichment_apply
+from spine_platform.enrichment import service as spine_enrichment
 from spine_platform.export import national_service as spine_national_export
 from spine_platform.export.cre import service as spine_cre_export
 from spine_platform.export.national import CSV_MEDIA_TYPE
 from spine_platform.generation import service as spine_generation
+from spine_platform.k12 import service as spine_k12
 from spine_platform.spines import authoring as spine_authoring
 from spine_platform.spines import core as spine_core
 from spine_platform.spines import crawl as spine_crawl
@@ -762,6 +765,84 @@ def crosswalk_generate_route(request: Request):
     fail("NOT_IMPLEMENTED", "not implemented", 501)
 
 
+class EnrichmentBinding(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    catalog_version_id: uuid.UUID
+    field: str = Field(min_length=1, max_length=60)
+
+
+class EnrichmentRequestBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    version_id: uuid.UUID
+    bindings: list[EnrichmentBinding] = Field(default_factory=list, max_length=20)
+
+
+@protected("generation.enqueue")
+def request_enrichment_route(request: Request, spine_id: uuid.UUID, body: EnrichmentRequestBody):
+    engine = auth_service(request).engine
+    queued = _core_call(
+        spine_enrichment.request_enrichment,
+        engine,
+        _core_actor(request),
+        spine_id,
+        {
+            "version_id": str(body.version_id),
+            "bindings": [b.model_dump(mode="json") for b in body.bindings],
+        },
+    )
+    return JSONResponse(jsonable_encoder(queued), status_code=202)
+
+
+@protected("generation.read_status")
+def read_enrichment_job_route(request: Request, job_id: uuid.UUID):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(
+            _core_call(spine_enrichment.read_enrichment_job, engine, _core_actor(request), job_id)
+        )
+    )
+
+
+class K12SetBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    foundation_standards: str = Field(default="", max_length=4000)
+    target_credentials: str = Field(default="", max_length=4000)
+    credential_blueprint: str = Field(default="", max_length=4000)
+
+
+class K12RequestBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    cluster: str = Field(default="", max_length=200)
+    cluster_code: str = Field(default="", max_length=50)
+    sub_cluster: str = Field(default="", max_length=200)
+    pathway: str = Field(default="", max_length=200)
+    pathway_code: str = Field(default="", max_length=50)
+    sets: list[K12SetBody] = Field(default_factory=list, max_length=20)
+    # Keys and URLs are validated by spine_platform.k12.service.normalise_inputs.
+    source_links: dict[str, str] = Field(default_factory=dict)
+
+
+@protected("generation.enqueue")
+def request_k12_route(request: Request, spine_id: uuid.UUID, body: K12RequestBody):
+    engine = auth_service(request).engine
+    queued = _core_call(
+        spine_k12.request_k12,
+        engine,
+        _core_actor(request),
+        spine_id,
+        body.model_dump(mode="json"),
+    )
+    return JSONResponse(jsonable_encoder(queued), status_code=202)
+
+
+@protected("generation.read_status")
+def read_k12_job_route(request: Request, job_id: uuid.UUID):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(_core_call(spine_k12.read_k12_job, engine, _core_actor(request), job_id))
+    )
+
+
 @protected("reviews.list_assigned")
 def review_queue_route(request: Request):
     engine = auth_service(request).engine
@@ -825,6 +906,19 @@ def reject_proposal_route(request: Request, proposal_id: uuid.UUID, body: Reject
         body.reason,
     )
     return JSONResponse(jsonable_encoder(decided))
+
+
+@protected("approvals.decide")
+def apply_proposal_route(request: Request, proposal_id: uuid.UUID):
+    engine = auth_service(request).engine
+    applied = _core_call(
+        spine_enrichment_apply.apply_enrichment,
+        engine,
+        human_engine(request),
+        _core_actor(request),
+        proposal_id,
+    )
+    return JSONResponse(jsonable_encoder(applied))
 
 
 @protected("approvals.decide")
@@ -1178,6 +1272,24 @@ def create_app(*, service=None) -> FastAPI:
     application.add_api_route(
         "/api/v1/crosswalk/candidates/generate", crosswalk_generate_route, methods=["POST"]
     )
+    application.add_api_route(
+        "/api/v1/spines/{spine_id}/enrichment-jobs",
+        request_enrichment_route,
+        methods=["POST"],
+        status_code=202,
+    )
+    application.add_api_route(
+        "/api/v1/enrichment-jobs/{job_id}", read_enrichment_job_route, methods=["GET"]
+    )
+    application.add_api_route(
+        "/api/v1/spines/{spine_id}/k12-generation-jobs",
+        request_k12_route,
+        methods=["POST"],
+        status_code=202,
+    )
+    application.add_api_route(
+        "/api/v1/k12-generation-jobs/{job_id}", read_k12_job_route, methods=["GET"]
+    )
     application.add_api_route("/api/v1/reviews/queue", review_queue_route, methods=["GET"])
     application.add_api_route("/api/v1/directory/users", directory_users_route, methods=["GET"])
     application.add_api_route("/api/v1/approvals", list_approvals_route, methods=["GET"])
@@ -1186,6 +1298,9 @@ def create_app(*, service=None) -> FastAPI:
     )
     application.add_api_route(
         "/api/v1/approvals/{proposal_id}/reject", reject_proposal_route, methods=["POST"]
+    )
+    application.add_api_route(
+        "/api/v1/approvals/{proposal_id}/apply", apply_proposal_route, methods=["POST"]
     )
     transition_routes = [
         ("/assign-sme", assign_sme_route),
