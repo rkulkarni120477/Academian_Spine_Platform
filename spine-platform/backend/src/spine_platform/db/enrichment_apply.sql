@@ -30,7 +30,8 @@ BEGIN
   END IF;
   RETURN NEW;
 END $$;
-CREATE TRIGGER enrichment_apply_guard BEFORE UPDATE ON spine_rows
+-- Named to fire after immutable_rows (Postgres runs BEFORE triggers in name order).
+CREATE TRIGGER zz_enrichment_apply_guard BEFORE UPDATE ON spine_rows
   FOR EACH ROW EXECUTE FUNCTION guard_enrichment_apply();
 
 GRANT SELECT ON spine_rows TO spine_human_approver;

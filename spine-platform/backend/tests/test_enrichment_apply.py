@@ -17,7 +17,14 @@ from test_enrichment import (  # noqa: F401 - world is a fixture
     _row_values,
     world,
 )
-from test_spine_core_api import CREATOR, OTHER_CREATOR, TENANT_A, TENANT_B, VIEWER  # noqa: F401
+from test_spine_core_api import (  # noqa: F401 - api is a fixture
+    CREATOR,
+    OTHER_CREATOR,
+    TENANT_A,
+    TENANT_B,
+    VIEWER,
+    api,
+)
 
 from spine_platform.agents import governance
 from spine_platform.enrichment import apply as enrichment_apply
@@ -29,7 +36,7 @@ def _actor(user, tenant, role):
     return CoreActor(user_id=user, tenant_id=tenant, role=role)
 
 
-def _propose_row_one(world):
+def _propose_row_one(world):  # noqa: F811
     _, job = _queue_and_claim(world, _actor(CREATOR, TENANT_A, "CREATOR"))
     service.run_enrichment_job(
         world["worker"],
@@ -54,7 +61,7 @@ def _propose_row_one(world):
     return _proposal_id(world), change
 
 
-def _approve(world, proposal_id, change):
+def _approve(world, proposal_id, change):  # noqa: F811
     governance.approve(
         world["human"],
         tenant_id=TENANT_A,
@@ -64,7 +71,7 @@ def _approve(world, proposal_id, change):
     )
 
 
-def _apply(world, actor, proposal_id):
+def _apply(world, actor, proposal_id):  # noqa: F811
     return enrichment_apply.apply_enrichment(
         world["api_engine"], world["human"], actor, proposal_id
     )
@@ -144,4 +151,5 @@ def test_approved_proposal_cannot_change_fields_other_than_reference_fields(worl
                 sa.text("UPDATE spine_rows SET course_id_national = 'HACKED' WHERE id = :id"),
                 {"id": ROW_1},
             )
-    assert "Only reference fields" in str(raised.value)
+    # Column privilege refuses first; the guard is the second line of defence.
+    assert "permission denied" in str(raised.value) or "Only reference fields" in str(raised.value)
