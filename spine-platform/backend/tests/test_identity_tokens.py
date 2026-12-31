@@ -220,6 +220,11 @@ def test_system_capability_parity_and_custom_boundaries():
         "approvals.decide": {"CREATOR", "ADMIN"},
         "usmo.concept_propose": {"CREATOR", "ADMIN"},
         "usmo.concept_decide": {"SME_REVIEWER", "ADMIN"},
+        "usmo.alignment_propose": {"CREATOR", "ADMIN"},
+        "usmo.alignment_decide": {"SME_REVIEWER", "ADMIN"},
+        # Intentional divergence (reference route rule): CREATOR and SME_REVIEWER may read
+        # catalogue versions so they can align concepts.
+        "catalogs.read": {"CREATOR", "SME_REVIEWER", "ADMIN"},
     }
     for role in ["CREATOR", "SME_REVIEWER", "ADMIN", "VIEWER"]:
         expected = golden["capability_matrix"][role + ":active"]
@@ -228,7 +233,8 @@ def test_system_capability_parity_and_custom_boundaries():
         if role == "ADMIN":
             reference_part -= {"reviews.list_assigned"}
 
-        assert reference_part == {code for code, allowed in expected.items() if allowed}
+        golden_part = {code for code, allowed in expected.items() if allowed} - set(target_only)
+        assert reference_part == golden_part
         for code, roles in target_only.items():
             assert (code in system_capabilities(role)) == (role in roles)
     all_codes = set(golden["capability_matrix"]["ADMIN:active"])

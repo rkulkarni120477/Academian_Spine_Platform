@@ -12,6 +12,7 @@ import io
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from urllib.parse import urlparse
 
 MAX_IMPORT_BYTES = 1_048_576
 SUPPORTED_FORMATS = ("csv", "jsonl")
@@ -85,6 +86,10 @@ def parse_records(
             raise ImportFormatError(f"record {number}: duplicate {key_field} {key!r}")
         seen.add(key)
         extra = {name: _clean(raw.get(name)) for name in optional_fields}
+        for name, value in extra.items():
+            if name.endswith("uri") and value:
+                if urlparse(value).scheme.lower() not in ("http", "https"):
+                    raise ImportFormatError(f"record {number}: {name} must be http or https")
         records.append(ImportedRecord(key=key, title=title, extra=extra))
     if not records:
         raise ImportFormatError("the file contains no records")

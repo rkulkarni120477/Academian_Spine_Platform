@@ -575,3 +575,19 @@ Reference: `app/services/crawl/service.py`, `app/services/evidence/service.py`, 
 - **Excerpt rule matches the reference.** The reference (`app/services/evidence/service.py`) also requires a whitespace-normalised, verbatim match, so there is no deviation here.
 - **Tests.** `backend/tests/test_crawl_evidence_api.py`: 11 pass. They cover queueing and role refusals, text sources refused, READY and FAILED outcomes with hash, fixed error text, cross-tenant 404, verbatim and paraphrased excerpts, crawl-to-source matching, and API-role immutability.
 - **Related suites.** `test_crawl_evidence_api`, `test_crawl_guard`, `test_job_queue`, `test_generation_api`, `test_spine_library_api`, and `test_schema_guards` pass together (78 before the fixed-error change, which only affects the crawl path).
+
+## Phase E slice 12: USMO registry and concepts
+
+Reference: `app/services/usmo/{registry,concepts}.py`, `app/services/catalog/parsers.py`, `app/api/routes/usmo.py`. Model chosen by the user: the reference model, not the legacy `usmo_registry` baseline.
+
+- **Tables (migration 0015, `db/usmo.sql`).** `usmo_entries` is tenant-scoped, unique on `(tenant_id, usmo_id)`, immutable, and written by the API role. `concepts` ties one `spine_rows` row to one `usmo_entries` row, with composite foreign keys, and is created as PROPOSED.
+- **Human-only decisions.** A trigger allows a concept to move from PROPOSED to APPROVED or REJECTED only through the human-approver role, only as the authenticated actor, and only when no other column changes. The API role has no UPDATE grant on `concepts`.
+- **Routes.** `GET /api/v1/usmo/entries` (`usmo_registry.read`: CREATOR, SME_REVIEWER, ADMIN). `POST /api/v1/usmo/entries/import` (`admin.usmo_registry.manage`: ADMIN only). `POST /api/v1/usmo/concepts` (`usmo.concept_propose`: CREATOR, ADMIN). `POST /api/v1/usmo/concepts/{id}/decision` (`usmo.concept_decide`: SME_REVIEWER, ADMIN, on the human engine).
+- **Import rules.** A usmo_id is never generated. A usmo_id already in the tenant is refused, not overwritten. CSV and JSONL are parsed by a port of the reference parser, with a 1 MiB limit and no duplicate keys inside one file.
+- **Deviation: new capabilities.** `usmo.concept_propose` and `usmo.concept_decide` are new. The reference uses different routes, so the parity golden has no entries for them. They are listed in the parity test's target-only set. `usmo.concept_decide` includes ADMIN, matching the reference service. This is the same kind of divergence as the admin review queue.
+- **Deviation: no MCP credential guard yet.** The reference rejects `Bearer MCP_` credentials on writes to USMO, concepts and alignments. Those credentials do not exist in the target until Phase G (MCP). The guard must be added when MCP is mounted. Open item.
+- **Deferred: alignments.** Alignments need tenant-scoped catalogue items. The legacy `catalog_items` table is global, so alignments wait for the catalogues slice.
+- **Concept ownership.** Proposals check tenant membership and role only, not spine ownership. This matches the reference service. Open question for review.
+- **Tests.** `backend/tests/test_usmo_api.py`: 9 pass. They cover admin-only import, duplicate and format refusals, reads by role, proposal and decision roles, the one-time human decision with no change after it, cross-tenant 404 for proposals and decisions, and API-role immutability. `test_identity_tokens.py` also passes with the two new codes, as do `test_schema_guards.py`, `test_spine_transitions.py` and `test_crawl_evidence_api.py` (87 tests in that run).
+
+- **Concept ownership (decided).** A CREATOR may propose concepts on any spine row in their tenant, not only spines they own. The user confirmed this matches the reference. The open question above is closed.

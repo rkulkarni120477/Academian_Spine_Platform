@@ -221,8 +221,10 @@
   },
   {
     "code": "catalogs.read",
-    "description": "Read catalogs, versions, items, and destinations (ADMIN only in P2)",
+    "description": "Read catalogue versions and their status. CREATOR and SME_REVIEWER read so they can align concepts (reference route rule).",
     "roles": [
+      "CREATOR",
+      "SME_REVIEWER",
       "ADMIN"
     ]
   },
@@ -284,6 +286,22 @@
   {
     "code": "usmo.concept_decide",
     "description": "Approve or reject a PROPOSED concept (SME_REVIEWER, ADMIN). Human decision only.",
+    "roles": [
+      "SME_REVIEWER",
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "usmo.alignment_propose",
+    "description": "Propose an alignment between a concept and a catalogue item (CREATOR, ADMIN). Starts PROPOSED.",
+    "roles": [
+      "CREATOR",
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "usmo.alignment_decide",
+    "description": "Approve or reject a PROPOSED alignment (SME_REVIEWER, ADMIN). Human decision only.",
     "roles": [
       "SME_REVIEWER",
       "ADMIN"

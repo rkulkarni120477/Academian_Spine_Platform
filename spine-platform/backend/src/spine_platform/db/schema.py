@@ -13,12 +13,6 @@ from sqlalchemy.dialects import postgresql as pg
 DEFAULT_TENANT_ID = "00000000-0000-4000-8000-000000000001"
 GLOBAL_REFERENCE = frozenset(
     {
-        "catalogs",
-        "catalog_versions",
-        "catalog_items",
-        "catalog_source_artifacts",
-        "catalog_import_jobs",
-        "catalog_import_issues",
         "taxonomy",
         "usmo_registry",
         "usmo_registry_revisions",
@@ -52,9 +46,26 @@ LEGACY = baseline()
 REPLACED_LIBRARY_TABLES = frozenset(
     {"library_sources", "library_source_revisions", "spine_library_bindings"}
 )
+# Legacy catalogue tables replaced by migration 0016 (Phase E). The replacements,
+# catalog_versions, catalog_items and alignments, are checked by test_catalogues_api.py.
+REPLACED_CATALOG_TABLES = frozenset(
+    {
+        "catalogs",
+        "catalog_versions",
+        "catalog_items",
+        "catalog_source_artifacts",
+        "catalog_import_jobs",
+        "catalog_import_issues",
+        "concept_alignments",
+    }
+)
 
 TENANT_TABLES = (
-    frozenset(LEGACY["tables"]) - GLOBAL_REFERENCE - IDENTITY_TABLES - REPLACED_LIBRARY_TABLES
+    frozenset(LEGACY["tables"])
+    - GLOBAL_REFERENCE
+    - IDENTITY_TABLES
+    - REPLACED_LIBRARY_TABLES
+    - REPLACED_CATALOG_TABLES
 )
 
 

@@ -19,7 +19,6 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from spine_platform import usmo as _usmo_pkg  # noqa: F401
 from spine_platform.agents import approvals as spine_approvals
 from spine_platform.auth.config import AuthConfig
 from spine_platform.auth.local import (
@@ -33,6 +32,8 @@ from spine_platform.auth.local import (
 from spine_platform.auth.permissions import KNOWN
 from spine_platform.auth.service import AuthService, TenantDenied
 from spine_platform.auth.tokens import IdentityUnavailable, InvalidIdentity, TokenVerifier
+from spine_platform.catalogues import alignments as spine_alignments
+from spine_platform.catalogues import service as spine_catalogues
 from spine_platform.db.session import engine_from_secret
 from spine_platform.export.national import CSV_MEDIA_TYPE
 from spine_platform.generation import service as spine_generation
@@ -594,6 +595,81 @@ def decide_concept_route(request: Request, concept_id: uuid.UUID, body: ConceptD
     return JSONResponse(jsonable_encoder(decided))
 
 
+class CatalogImportBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    catalog_key: str = Field(min_length=2, max_length=120)
+    version_label: str = Field(min_length=1, max_length=120)
+    format: Literal["csv", "jsonl"]
+    content: str = Field(min_length=1, max_length=1_048_576)
+
+
+class AlignmentProposalBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    concept_id: uuid.UUID
+    catalog_item_id: uuid.UUID
+    alignment_type: str = Field(min_length=1, max_length=40)
+    rationale: str = Field(default="", max_length=2000)
+
+
+@protected("catalogs.read")
+def list_catalog_versions_route(request: Request):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(_core_call(spine_catalogues.list_versions, engine, _core_actor(request)))
+    )
+
+
+@protected("admin.catalogs.manage")
+def import_catalog_version_route(request: Request, body: CatalogImportBody):
+    engine = auth_service(request).engine
+    created = _core_call(
+        spine_catalogues.import_version,
+        engine,
+        _core_actor(request),
+        body.catalog_key,
+        body.version_label,
+        body.format,
+        body.content,
+    )
+    return JSONResponse(jsonable_encoder(created), status_code=201)
+
+
+@protected("admin.catalogs.activate")
+def activate_catalog_version_route(request: Request, version_id: uuid.UUID):
+    engine = auth_service(request).engine
+    activated = _core_call(
+        spine_catalogues.activate_version, engine, _core_actor(request), version_id
+    )
+    return JSONResponse(jsonable_encoder(activated))
+
+
+@protected("usmo.alignment_propose")
+def propose_alignment_route(request: Request, body: AlignmentProposalBody):
+    engine = auth_service(request).engine
+    created = _core_call(
+        spine_alignments.propose_alignment,
+        engine,
+        _core_actor(request),
+        body.concept_id,
+        body.catalog_item_id,
+        body.alignment_type,
+        body.rationale,
+    )
+    return JSONResponse(jsonable_encoder(created), status_code=201)
+
+
+@protected("usmo.alignment_decide")
+def decide_alignment_route(request: Request, alignment_id: uuid.UUID, body: ConceptDecisionBody):
+    decided = _core_call(
+        spine_alignments.decide_alignment,
+        human_engine(request),
+        _core_actor(request),
+        alignment_id,
+        body.decision,
+    )
+    return JSONResponse(jsonable_encoder(decided))
+
+
 @protected("reviews.list_assigned")
 def review_queue_route(request: Request):
     engine = auth_service(request).engine
@@ -970,6 +1046,24 @@ def create_app(*, service=None) -> FastAPI:
     application.add_api_route("/api/v1/usmo/concepts", propose_concept_route, methods=["POST"])
     application.add_api_route(
         "/api/v1/usmo/concepts/{concept_id}/decision", decide_concept_route, methods=["POST"]
+    )
+    application.add_api_route(
+        "/api/v1/catalogs/versions", list_catalog_versions_route, methods=["GET"]
+    )
+    application.add_api_route(
+        "/api/v1/catalogs/versions/import",
+        import_catalog_version_route,
+        methods=["POST"],
+        status_code=201,
+    )
+    application.add_api_route(
+        "/api/v1/catalogs/versions/{version_id}/activate",
+        activate_catalog_version_route,
+        methods=["POST"],
+    )
+    application.add_api_route("/api/v1/usmo/alignments", propose_alignment_route, methods=["POST"])
+    application.add_api_route(
+        "/api/v1/usmo/alignments/{alignment_id}/decision", decide_alignment_route, methods=["POST"]
     )
     application.add_api_route("/api/v1/reviews/queue", review_queue_route, methods=["GET"])
     application.add_api_route("/api/v1/directory/users", directory_users_route, methods=["GET"])
