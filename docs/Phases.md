@@ -107,7 +107,7 @@ goldens automatically.
 
 **Planned work**
 
-- Create target `backend/`, `frontend/`, `infra/`, `docs/` and root Compose.
+- Create target `spine-platform/backend/`, `spine-platform/frontend/`, `infra/`, `docs/` and root Compose.
 - Provide one Dockerfile per app, with API/worker sharing the backend image.
 - Author network infrastructure as CloudFormation or CDK and validate locally;
   do not deploy.

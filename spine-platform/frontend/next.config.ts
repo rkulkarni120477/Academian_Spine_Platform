@@ -4,6 +4,10 @@ const config: NextConfig = {
   output: "export",
   trailingSlash: true,
   poweredByHeader: false,
+  agentRules: false,
+  experimental: {
+    agentUpgrade: false,
+  },
 };
 
 export default config;

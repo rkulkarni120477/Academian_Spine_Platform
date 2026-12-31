@@ -1,5 +1,5 @@
 # Local development and test stack: frontend, API, worker, PostgreSQL (ADR-007).
-# Secrets are read from backend/.env at run time and are never baked into images.
+# Secrets are read from spine-platform/backend/.env at run time and are never baked into images.
 # Start with: docker compose up --build
 
 services:

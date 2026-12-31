@@ -29,7 +29,7 @@ Source questions: `docs/project-history/research-existing-spine-application-disc
 
 ## Third round (2026-12-28)
 
-**Legacy backfill (P9) scope.** Defined from the reference code (`backend/app/spine/legacy_backfill.py`, `legacy_batch.py`, migration `b0c1d2e3f4a5`):
+**Legacy backfill (P9) scope.** Defined from the reference code (`Existing Application/backend/app/spine/legacy_backfill.py`, `legacy_batch.py`, migration `b0c1d2e3f4a5`):
 
 - Input: existing legacy-v1 Spine rows in each spine's current version, provided the version is editable and not empty.
 - Matching: exact equality of `Exam_Objective_ID` or `Foundation_Standard_Ref` against `catalog_items.external_id`, on the ACTIVE version of catalogs the operator selects.

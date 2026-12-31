@@ -291,11 +291,11 @@ Before any production launch:
 
 | Topic | Source in repo |
 |---|---|
-| Roles and capabilities | `backend/app/admin/catalogue.py`, `backend/app/db/enums.py` |
-| Routes | `backend/app/*/router.py` |
-| MCP tools and OAuth | `backend/mcp_server/server.py`, `oauth.py` |
-| Generation worker | `backend/workers/generation_worker.py`, `app/generation/` |
-| Fail-closed auth config | `backend/app/auth/security.py`, `constants.py` |
+| Roles and capabilities | `Existing Application/backend/app/admin/catalogue.py`, `Existing Application/backend/app/db/enums.py` |
+| Routes | `Existing Application/backend/app/*/router.py` |
+| MCP tools and OAuth | `Existing Application/backend/mcp_server/server.py`, `oauth.py` |
+| Generation worker | `Existing Application/backend/workers/generation_worker.py`, `app/generation/` |
+| Fail-closed auth config | `Existing Application/backend/app/auth/security.py`, `constants.py` |
 | CI/CD and infra | `azure-pipelines.yml`, `infra/cloudformation/`, `docker-compose*.yml` |
 | Architecture and TDD | `docs/design-docs/Architecture-Document.html`, `Technical-Design-Document.html` |
 | Phase baseline and decisions | `docs/phase-0/PHASE-0-BASELINE.md`, `DECISION-BASELINE.md`, `07-open-decisions.md` |
