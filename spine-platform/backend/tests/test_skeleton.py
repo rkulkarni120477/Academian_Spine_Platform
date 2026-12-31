@@ -13,8 +13,10 @@ from spine_platform.worker import STALE_SECONDS, healthy, run
 def test_liveness_is_explicitly_public_and_not_readiness():
     with TestClient(create_app()) as client:
         assert client.get("/health").json() == {"status": "ok"}
-        for path in ["/ready", "/docs", "/openapi.json", "/api/v1/spines", "/mcp"]:
+        for path in ["/ready", "/docs", "/openapi.json", "/mcp"]:
             assert client.get(path).status_code == 404
+        # Ported spine routes exist but deny unauthenticated callers.
+        assert client.get("/api/v1/spines").status_code == 401
 
 
 @pytest.mark.parametrize(

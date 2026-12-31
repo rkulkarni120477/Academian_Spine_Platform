@@ -9,8 +9,10 @@ from threading import RLock
 import sqlalchemy as sa
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
+from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import create_engine
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
@@ -30,6 +32,8 @@ from spine_platform.auth.service import AuthService, TenantDenied
 from spine_platform.auth.tokens import IdentityUnavailable, InvalidIdentity, TokenVerifier
 from spine_platform.db.session import engine_from_secret
 from spine_platform.export.national import CSV_MEDIA_TYPE
+from spine_platform.spines import core as spine_core
+from spine_platform.spines.core import CoreActor, CoreError
 from spine_platform.spines.export_service import Actor as SpineActor
 from spine_platform.spines.export_service import ExportError, export_national_csv
 
@@ -191,6 +195,70 @@ def export_spine_national(request: Request, spine_id: uuid.UUID, format: str = Q
     )
 
 
+class CreateSpineBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(min_length=1, max_length=255)
+
+
+def _core_actor(request: Request) -> CoreActor:
+    actor = request.state.actor
+    return CoreActor(
+        user_id=uuid.UUID(str(actor.user_id)),
+        tenant_id=uuid.UUID(str(actor.tenant_id)),
+        role=actor.role,
+    )
+
+
+def _core_call(func, *args):
+    try:
+        return func(*args)
+    except CoreError as exc:
+        fail(exc.code, exc.message, exc.status_code)
+
+
+@protected("spines.create")
+def create_spine_route(request: Request, body: CreateSpineBody):
+    engine = auth_service(request).engine
+    created = _core_call(spine_core.create_spine, engine, _core_actor(request), body.title)
+    return JSONResponse(jsonable_encoder(created), status_code=201)
+
+
+@protected("spines.read")
+def list_spines_route(request: Request):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(_core_call(spine_core.list_spines, engine, _core_actor(request)))
+    )
+
+
+@protected("spines.read")
+def get_spine_route(request: Request, spine_id: uuid.UUID):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(_core_call(spine_core.get_spine, engine, _core_actor(request), spine_id))
+    )
+
+
+@protected("spines.read")
+def list_versions_route(request: Request, spine_id: uuid.UUID):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(
+            _core_call(spine_core.list_versions, engine, _core_actor(request), spine_id)
+        )
+    )
+
+
+@protected("spines.read")
+def list_rows_route(request: Request, spine_id: uuid.UUID, version_id: uuid.UUID):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(
+            _core_call(spine_core.list_rows, engine, _core_actor(request), spine_id, version_id)
+        )
+    )
+
+
 def _login_sync(engine, email: str, password: str) -> dict:
     with engine.begin() as connection:
         rows = (
@@ -312,6 +380,17 @@ def create_app(*, service=None) -> FastAPI:
     application.add_api_route("/api/v1/auth/logout", logout, methods=["POST"])
     application.add_api_route(
         "/api/v1/spines/{spine_id}/export", export_spine_national, methods=["GET"]
+    )
+    application.add_api_route(
+        "/api/v1/spines", create_spine_route, methods=["POST"], status_code=201
+    )
+    application.add_api_route("/api/v1/spines", list_spines_route, methods=["GET"])
+    application.add_api_route("/api/v1/spines/{spine_id}", get_spine_route, methods=["GET"])
+    application.add_api_route(
+        "/api/v1/spines/{spine_id}/versions", list_versions_route, methods=["GET"]
+    )
+    application.add_api_route(
+        "/api/v1/spines/{spine_id}/versions/{version_id}/rows", list_rows_route, methods=["GET"]
     )
     application.add_exception_handler(StarletteHTTPException, error_response)
 

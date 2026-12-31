@@ -207,3 +207,85 @@ Deviations from the reference, to review:
 
 Verification: the CSV matches the Phase A goldens byte for byte. Full target suite: 211 passed,
 no skips. Lint and format clean.
+
+## Local development login and frontend shell (Phase D/H interim)
+
+Decision: Cognito is not running for local development. The target uses a local password login
+backed by PostgreSQL, enabled only when `SPINE_ENV=local` and `SPINE_LOCAL_AUTH_SECRET` is at least
+32 characters. This was approved by the user. Cognito remains the design for deployed use (Phase D).
+
+Deviations from the Cognito design and the ADRs, to review:
+- **Signing:** local tokens are HS256 with `SPINE_LOCAL_AUTH_SECRET`, not Cognito RS256. Issuer
+  `spine-local`, client `spine-local-web`, scope `spine-api/access`, lifetime 3600 s, no refresh
+  token. The same `VerifiedIdentity` and tenant-membership checks are used.
+- **Subject:** `users.cognito_sub` holds the user's UUID string for local users. The
+  `local:<uuid>` form was rejected because the column is `VARCHAR(36)`.
+- **No foreign key** from `local_credentials.user_id` to `users`. Under forced RLS the owner's
+  foreign-key check fails, so the lookup function joins the tables instead.
+- **Lookup function:** `local_login_memberships` is SECURITY DEFINER, owned by the schema owner,
+  and executable only by `spine_api`. Migration 0005 first used `row_security = off`, which makes
+  PostgreSQL raise an error on forced-RLS tables. That setting was removed.
+- **Migration 0006** gives the owner SELECT on `tenants` and `tenant_memberships` only while the
+  transaction-local flag `app.local_login` is `on`. Only the lookup function sets the flag. The
+  API role is not the owner and cannot use it. This is a new access path that Cognito mode does
+  not need, and it needs review.
+- **Migration 0005 and 0006 were rerun locally.** The local migration pointer was reset to 0005
+  once, and 0006's SQL was made idempotent. Local development only; no published migration
+  history was changed.
+- **Auth lock fix:** `auth_lock` was a non-reentrant `Lock`, which deadlocked the first
+  authenticated request. It is now an `RLock`. This affects Cognito mode as well.
+- **No rate limiting or lockout** on local login. Passwords are scrypt hashes (n=2^14, r=8, p=1).
+- **CORS** is added only in local mode, for `http://127.0.0.1:3000` and `http://localhost:3000`.
+- **Seed accounts** are created by `backend/scripts/seed_local_users.py` in tenant `academian`:
+  one ADMIN (`BOOTSTRAP_ADMIN_EMAIL`) and CREATOR, SME_REVIEWER and VIEWER test users at
+  `@local.invalid`. Passwords follow the pattern `academian` plus three digits. They are stored
+  in the gitignored `backend/.localdb/seed-passwords.txt`, not in the repo or this log. These
+  are weak test passwords and must not be used outside local development.
+- **Local database:** a PostgreSQL 19 cluster in `backend/.localdb/` (gitignored) on
+  127.0.0.1:5433. Its superuser and role passwords are in `.localdb/secrets.json`. The API role
+  is `spine_local_api`, and its URL is in `backend/.env` as `SPINE_LOCAL_DATABASE_URL`.
+- **`.env` has no loader.** Variables must be exported before starting uvicorn.
+- **`BOOTSTRAP_ADMIN_PASSWORD` was renamed** to `BOOTSTRAP_ADMIN_PASSWORD_OLD` in `backend/.env`,
+  as the user asked. The value is unchanged and unused.
+
+Frontend shell (Phase H, interim):
+- Ported from the reference: layout, global styles, error and not-found pages, header,
+  `RequireAuth`, UI helpers, types, and permission rules.
+- Login is email and password, followed by a tenant picker when the account has several tenants.
+  The token is held in memory until a tenant is chosen. Session storage keeps the tenant id,
+  tenant name, token and expiry.
+- API client: `Authorization: Bearer` and `X-Tenant-Id` (UUID). The reference used
+  `X-Tenant-Slug` and `/auth/login`, which are replaced.
+- `/me` returns `user_id`, `email`, `name`, `role` and `is_active`. The reference also returned
+  `tenant_id` and `tenant_slug`, which the target `/me` does not yet return. The tenant name comes
+  from the login response.
+- Pages `/`, `/library`, `/reviews` and `/spines/new` show "Not yet available" notices. Their
+  backend routes are not ported. The reference pages that called them were not copied.
+- Dynamic routes `/spines/[spineId]` and `/reviews/[spineId]/[versionId]` are not ported. Static
+  export needs `generateStaticParams` for them, and they need unported endpoints.
+- The reference Vitest tests (`api`, `session`, `contract`, `directory`, `permissions`,
+  `LoginForm`, `ui`) are not ported. They need the reference's extra dev dependencies. The target
+  test script is still `node --test` with only the static-hosting check.
+- `tsconfig.json` gained the `@/*` path alias used by the reference code.
+- `next.config.ts` disables `agentRules` and `agentUpgrade`, so `next dev` does not write
+  `AGENTS.md` or rewrite `next-env.d.ts`.
+
+Verification (local, not CI):
+- Backend suite: 233 passed, before the last lint-only edits. After them: local-auth and
+  token tests pass (71).
+- Ruff clean on `src`, `tests`, `alembic`, `scripts`.
+- Frontend: typecheck, lint, Prettier, static build and the static-hosting test pass.
+- Live check: login page renders; CORS preflight from `127.0.0.1:3000` is allowed; a live
+  sign-in as creator returns 200; `/me` with a bearer token and tenant header returns 200; a
+  wrong password returns 401; a tampered token returns 401.
+- DB-backed login tests (`backend/tests/test_local_login_db.py`, 13 tests, real PostgreSQL 19 on
+  a disposable cluster) cover: single and multi-tenant login, case-insensitive email, wrong
+  password, unknown and disabled users (one identical 401), inactive memberships, token rejection
+  for a tenant the user is not in, and API-role least privilege (no direct read of
+  `local_credentials`; no tenant rows without context; the login flag does not grant the API role
+  access).
+- A user whose only membership is inactive gets the same 401 as an unknown user, not an empty
+  tenant list. This avoids revealing which accounts exist.
+- Local token host binding: the token is accepted only when the request Host equals
+  `SPINE_LOCAL_API_HOST` (default `127.0.0.1:8000`). Tests set it to `testserver`.
+- Not verified: a browser click-through of the login and tenant-picker flow.
