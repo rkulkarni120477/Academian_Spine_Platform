@@ -832,3 +832,41 @@ See `docs/PHASE-G-REPORT.md`. Final full suite 520 passed, 0 failed. Parity 21 p
   lifecycle (start, comments, approve, request changes) are ported. Tests seed rows directly.
 - Tenant scoping: `reviews` has `tenant_id` under RLS in the database. The legacy schema JSON
   (`db/legacy_schema.json`) omits it, so that file is out of date for this table.
+
+## Phase H slice 1: frontend (reference UI on target identity)
+
+- **Stack**: the target keeps Next 16 and React 19 (and ESLint 9). The reference uses Next 14,
+  React 18 and ESLint 8. Deviation: the reference UI components and hooks are ported onto the
+  newer stack. Tailwind 3.4, Radix, shadcn components, TanStack Query and sonner are as the
+  reference uses them.
+- **Identity**: the dev header (`X-Dev-User-Id`) and the dev user picker are removed. The API
+  client sends `Authorization: Bearer` and `X-Tenant-Id` from the target `AuthProvider`.
+  `useIdentity()` keeps the reference surface and reads from `useAuth()`. A 401 fires the
+  target's unauthorized event.
+- **Routes**: ported pages use target routes only. `/api/v1/spines`, `/api/v1/library`,
+  `/api/v1/reviews/assigned`. `hooks/use-api.ts` is pruned to the eight hooks the ported pages
+  use. The reference's other hooks (generation, crosswalk, catalogue, admin) are not ported.
+- **Removed from slice 1** (needs a target route or a later slice): spine import dialog and
+  spine delete action, change-password dialog, unpack activity toaster, static-export dynamic
+  detail fallback, reference dashboard (home redirects to `/spines/`).
+- **Home redirect** is a client `router.replace`. A server `redirect()` in the static export
+  produced an error shell without the app's root document.
+- **Fonts**: the reference loads Inter from Google Fonts at build time. Dropped, so the build
+  does not need the network. The system font is used.
+- **Styles**: the reference theme (`app/theme.css`) is added beside the target's `globals.css`.
+  The reference base layer sets `html, body { overflow: hidden }`, which the full-height app
+  shell needs. Effect on the target's login page is not yet checked in a browser.
+- **Toaster**: `next-themes` is not installed, so the sonner toaster is pinned to light. The
+  shadcn `use-toast` toaster is removed (unused).
+- **Lint**: four `react-hooks/set-state-in-effect` findings are suppressed at the call site,
+  each with a reason: library prefill, spine status URL sync, mobile drawer close, and
+  `window.location` read after hydration. Sign-out keeps the reference's hard navigation
+  (`window.location.href`) on purpose.
+- **Removed target files**: `components/AppHeader.tsx` (replaced by the reference app shell),
+  `components/ui.tsx` (renamed to `not-yet-available.tsx` to avoid a clash with `components/ui/`).
+- **Tests**: `npm test` (static hosting) passes. Role and tenant-switching frontend tests are
+  not written yet. They are an open Phase H exit item.
+- **Checks run**: typecheck, lint (max-warnings 0), Prettier check, production build
+  (static export, 5 routes), `npm test`. Backend API smoke test against the restarted server:
+  login, `/spines`, `/library`, `/reviews/assigned` return the envelopes, and role rules hold.
+  Not yet checked in a browser.
