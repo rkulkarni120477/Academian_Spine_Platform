@@ -676,3 +676,18 @@ Reference: `app/services/taxonomy/{service,models}.py`, `POST /api/v1/usmo/taxon
 - **Cleanup.** Existing Application was deleted at the user's request. It was gitignored and untracked, and no target code or parity tooling read from it. This is permanent. Reference Code is kept: it is the parity oracle source, and `parity/oracle.py` and `parity/refresh_goldens.py` read from it.
 - **Process.** PID 17636 (`ruff.exe`, started 09:46) held a file in Existing Application. It was stopped at the user's request before the folder was deleted.
 - **Local database.** Migrated to `0022_enrichment_apply_guard`. The seed accounts are unchanged.
+
+## Phase F slice 1: supervised alignment agent, tenant-safe checkpoints, approval boundary
+
+**Scope.** First slice only. Built: the LangGraph supervisor, one specialist (catalogue alignment), typed tenant-bound tools, and a tenant-aware PostgreSQL checkpointer. Not built in this slice: the generation, source/evidence, USMO normalisation and review-assistant specialists; LangSmith (on hold by user decision); Ollama (optional, admin-only, not in this slice).
+
+- **Checkpointer (`agents/checkpoints.py`, migrations 0023 and 0024).** `TenantCheckpointSaver` implements the LangGraph `BaseCheckpointSaver` on the application's own tables, `agent_checkpoints` and `agent_checkpoint_writes`. No provider-created checkpoint tables are used, as the phase plan requires. Both tables use FORCE RLS and are append-only (`reject_historical_mutation`). The worker role has SELECT and INSERT only. No new dependency: the LangGraph base classes and the JSON-plus serializer are already installed.
+- **Deviation: foreign key dropped (0024).** LangGraph logs pending writes before the checkpoint they belong to is saved, so a composite foreign key from writes to checkpoints fails on every run. Tenant isolation rests on RLS and the tenant-first primary key.
+- **Specialist (`agents/alignment.py`).** The supervisor reads candidates (approved concepts on the version's rows, items in active catalogue versions) through RLS, then routes to the alignment node. If there are no candidates, it ends without a model call. The model is called through the injected `ChatProvider` only.
+- **Candidate-only identifiers.** A proposal is kept only if its concept ID and catalogue-item ID are in the candidate lists and its alignment type matches the pattern. Anything else is dropped and counted. Tests cover an invented concept, and an item from another tenant.
+- **Tools.** `TOOL_NAMES` lists `read_alignment_candidates` and `propose_alignment`. A test checks that no tool name contains approve, commit, publish, mint, decide or apply.
+- **Proposals.** Each proposal is an `ActionProposal` with action `ALIGN_CATALOGUE`. Nothing is written to `alignments`.
+- **Approval boundary (tests).** Without a human approval, commit is refused (`NOT_APPROVED`). An approval of an altered change is refused (`APPROVAL_MISMATCH`). A second commit is refused (`ALREADY_EXECUTED`). A commit under another tenant returns 404. A provider that is not configured fails closed, and no proposal is written.
+- **Checkpoint resume (tests).** A thread resumes only inside its own tenant. Another tenant gets nothing from `get_tuple` or `list`. The worker cannot update checkpoint rows.
+- **Open gap: applying an approved `ALIGN_CATALOGUE`.** `commit_approved` has no apply function for this action yet. An approved alignment therefore cannot be committed. The human-only `alignments` write path needs a design before it is built. The apply step is the next item.
+- **Tests.** `tests/test_agent_platform.py`: 8 pass.
