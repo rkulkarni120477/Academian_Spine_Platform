@@ -1183,7 +1183,8 @@ def _login_sync(engine, email: str, password: str, tenant_slug: str | None = Non
     if user is None:
         fail("INVALID_CREDENTIALS", "Email or password is incorrect", 401)
     tenants = [t for t in user.tenants if tenant_slug is None or t.slug == tenant_slug]
-    if tenant_slug is not None and not tenants:
+    if not tenants:
+        # No active membership (or not in the requested tenant): same answer as a wrong password.
         # Same answer as a wrong password: the sign-in page must not reveal tenant membership.
         fail("INVALID_CREDENTIALS", "Email or password is incorrect", 401)
     token = spine_identity.new_token()

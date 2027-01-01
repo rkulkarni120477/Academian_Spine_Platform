@@ -215,8 +215,8 @@ def test_directory_lists_active_tenants_with_slug_and_name_only(seeded):
     assert "gamma" not in [t["slug"] for t in tenants]
 
 
-def test_directory_is_not_served_outside_local_mode(seeded, monkeypatch):
-    monkeypatch.delenv("SPINE_ENV")
+def test_directory_is_not_served_outside_database_mode(seeded, monkeypatch):
+    monkeypatch.setenv("SPINE_AUTH_PROVIDER", "cognito")
     response = TestClient(create_app()).get(TENANTS)
     assert response.status_code == 404
 

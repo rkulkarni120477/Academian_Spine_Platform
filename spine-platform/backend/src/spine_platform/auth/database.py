@@ -184,6 +184,11 @@ class DatabaseAuthenticator:
         tenant = next((item for item in user.tenants if item.tenant_id == selected), None)
         if tenant is None or (not tenant.roles and not user.is_platform_admin):
             raise TenantDenied()
+        # A Super Administrator carries every tenant role in each tenant, so the
+        # role checks in the content services grant full access (see DECISIONS-LOG).
+        roles = frozenset(tenant.roles)
+        if "SUPER_ADMIN" in roles:
+            roles = roles | frozenset(("ADMIN", "CREATOR", "SME_REVIEWER", "VIEWER"))
         actor = Actor(
             user_id=user.user_id,
             tenant_id=tenant.tenant_id,
@@ -192,7 +197,7 @@ class DatabaseAuthenticator:
             email=user.email,
             role=primary_role(tenant.roles) or "SUPER_ADMIN",
             capabilities=capabilities_for(tenant.roles, user.is_platform_admin),
-            roles=tenant.roles,
+            roles=roles,
             is_platform_admin=user.is_platform_admin,
         )
         identity = VerifiedIdentity(
