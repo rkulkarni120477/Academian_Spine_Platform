@@ -870,3 +870,14 @@ See `docs/PHASE-G-REPORT.md`. Final full suite 520 passed, 0 failed. Parity 21 p
   (static export, 5 routes), `npm test`. Backend API smoke test against the restarted server:
   login, `/spines`, `/library`, `/reviews/assigned` return the envelopes, and role rules hold.
   Not yet checked in a browser.
+
+## Phase H: frontend tests added
+
+- Vitest (jsdom) unit tests in `frontend/tests/unit/` (13 tests): API client identity headers
+  (bearer and tenant header, none when signed out, tenant header changes on switch, 401 fires
+  the unauthorized event); session storage (tenant switch replaces the stored tenant, no
+  localStorage use, expired session cleared); SME review queue role gating (only SME_REVIEWER
+  requests assigned reviews; CREATOR, VIEWER and ADMIN see the not-SME notice; error state).
+- `npm test` runs the existing static-hosting test and then Vitest.
+- **Still open for Phase H exit**: a browser check of the ported pages (login, spine list,
+  library, reviews, tenant switch). No browser tool was available in this session.
