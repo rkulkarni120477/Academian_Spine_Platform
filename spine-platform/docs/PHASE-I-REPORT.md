@@ -26,11 +26,12 @@ Phase H is closed with one exception: tenant switching is not browser-verified (
 
 ## Status
 
-Phase I deliverables are complete: regression, parity, secret scan, invariant tests, and the
-cutover plan. Cutover precondition 6 (Phase H exit, including tenant switching) is met except
-for the tenant-switch browser check, recorded as an exception in `docs/PHASE-H-REPORT.md`.
-Running the cutover still needs the runtime services (section 1 of the cutover plan) and
-separate approval.
+Phase I is closed. Final evidence: backend suite 532 passed (exit 0); parity 21 passed (earlier
+run, backend export code unchanged since); pattern secret scan over 435 files with no matches;
+frontend checks, 17 unit tests, production build and browser check pass.
+
+One item stays open and needs owner approval: the tenant-switch browser check (see
+`docs/PHASE-H-REPORT.md`). It is a cutover precondition, not a Phase I deliverable.
 
 ## Deviations
 

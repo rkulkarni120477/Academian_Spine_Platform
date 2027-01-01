@@ -47,8 +47,7 @@ local database. Creating one changes local dev data, so it needs your approval.
 
 ## Known gaps carried to later work (not Phase H exit blockers)
 
-- Nav items Dashboard and Published lead to pages that are not ported (Dashboard redirects to the
-  spine list).
+- Nav shows only ported pages (Dashboard, Create Spine and admin pages are hidden until ported).
 - Spine create, import, delete, library register/crawl actions and the reviews detail are not
   exercised by this check (their routes are outside slice 1, or need data).
 - The static export build was verified by the production build and the static-hosting test; the

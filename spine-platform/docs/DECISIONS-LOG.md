@@ -888,3 +888,15 @@ See `docs/PHASE-G-REPORT.md`. Final full suite 520 passed, 0 failed. Parity 21 p
   requests and hydration mismatch (auth gate in `app-providers.tsx`), sign-out button style.
 - **Exception**: tenant switching is not browser-verified. All seeded accounts have one tenant.
   Covered by unit tests only. Needs a second tenant membership in the local DB (approval needed).
+
+## Open items closed (final pass)
+
+- **SME review rows**: submit now creates one PENDING SME review for the assigned SME (reference
+  rule in `SpineService.submit`). Resubmit after changes reuses the pending review. Test:
+  `test_submit_creates_one_pending_sme_review_for_the_assigned_reviewer`. Approve, request-changes
+  and comment actions on reviews are still not ported; the queue now shows real submissions.
+- **Nav**: only ported pages appear (Spines, Source Library, SME Reviews, Published). Dashboard,
+  Create Spine, admin pages and USMO/Catalogs are hidden until ported. The Create Spine button on
+  the spine list is removed for the same reason.
+- **Tenant switching browser check**: still open. It needs a second tenant membership for a test
+  account in the local database, which needs your approval.
