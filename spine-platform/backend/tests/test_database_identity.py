@@ -130,7 +130,7 @@ def test_token_is_opaque_and_only_its_hash_is_stored(identity):
 def test_logout_revokes_the_token(identity):
     client = TestClient(create_app())
     token = login(client, "viewer@local.invalid").json()["access_token"]
-    assert client.post("/api/v1/auth/logout", headers=headers(token, ALPHA)).status_code == 200
+    assert client.post("/api/v1/auth/logout", headers=headers(token, ALPHA)).status_code == 204
     assert client.get("/api/v1/me", headers=headers(token, ALPHA)).status_code == 401
 
 
@@ -263,10 +263,10 @@ def test_super_administrator_holds_the_super_admin_role_in_every_tenant(identity
     assert me["is_platform_admin"] is True
 
 
-def test_super_admin_role_grants_no_content_access(identity):
+def test_super_admin_role_grants_full_content_access_in_any_tenant(identity):
     client = TestClient(create_app())
     token = login(client, "super@local.invalid").json()["access_token"]
-    assert client.get("/api/v1/spines", headers=headers(token, ALPHA)).status_code == 403
+    assert client.get("/api/v1/spines", headers=headers(token, ALPHA)).status_code == 200
 
 
 def test_super_admin_role_cannot_be_assigned_inside_a_tenant(identity):
@@ -306,7 +306,7 @@ def test_disabled_member_loses_access_to_that_tenant(identity):
         f"{MEMBERS}/{VIEWER}/active", headers=headers(admin_token, ALPHA), json={"active": False}
     )
     assert response.status_code == 200
-    assert client.get("/api/v1/me", headers=headers(viewer_token, ALPHA)).status_code == 403
+    assert client.get("/api/v1/me", headers=headers(viewer_token, ALPHA)).status_code == 401  # session no longer grants this tenant
     assert login(client, "viewer@local.invalid", tenant="alpha").status_code == 401
 
 

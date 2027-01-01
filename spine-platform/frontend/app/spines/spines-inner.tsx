@@ -58,8 +58,9 @@ function formatUpdated(iso: string): string {
 }
 
 export default function SpinesPageInner() {
-  const { role, userId } = useIdentity();
-  const canCreate = role === "CREATOR" || role === "ADMIN";
+  const { role, roles, userId } = useIdentity();
+  const canCreate =
+    role === "CREATOR" || role === "ADMIN" || roles.includes("SUPER_ADMIN") || roles.includes("CREATOR") || roles.includes("ADMIN");
   const isAdmin = role === "ADMIN";
   const isSmeReviewer = role === "SME_REVIEWER";
   const statusFilters: Array<SpineStatus | "ALL"> = [

@@ -59,6 +59,10 @@ def capabilities_for(roles, is_platform_admin: bool) -> frozenset[str]:
     capabilities: set[str] = set()
     for role in roles:
         capabilities |= system_capabilities(role)
+    if "SUPER_ADMIN" in roles:
+        # Super Administrator has full access to every tenant: all tenant capabilities.
+        for role in ("ADMIN", "CREATOR", "SME_REVIEWER", "VIEWER"):
+            capabilities |= system_capabilities(role)
     if is_platform_admin or "SUPER_ADMIN" in roles:
         capabilities |= PLATFORM_CAPABILITIES
     return frozenset(capabilities)
