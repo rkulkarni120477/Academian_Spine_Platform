@@ -19,6 +19,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from spine_platform.agents import apply as spine_apply
 from spine_platform.agents import approvals as spine_approvals
 from spine_platform.auth.config import AuthConfig
 from spine_platform.auth.local import (
@@ -36,7 +37,6 @@ from spine_platform.catalogues import alignments as spine_alignments
 from spine_platform.catalogues import service as spine_catalogues
 from spine_platform.crosswalk import crosswalk_enabled
 from spine_platform.db.session import engine_from_secret
-from spine_platform.enrichment import apply as spine_enrichment_apply
 from spine_platform.enrichment import service as spine_enrichment
 from spine_platform.export import national_service as spine_national_export
 from spine_platform.export.cre import service as spine_cre_export
@@ -912,7 +912,7 @@ def reject_proposal_route(request: Request, proposal_id: uuid.UUID, body: Reject
 def apply_proposal_route(request: Request, proposal_id: uuid.UUID):
     engine = auth_service(request).engine
     applied = _core_call(
-        spine_enrichment_apply.apply_enrichment,
+        spine_apply.apply_approved,
         engine,
         human_engine(request),
         _core_actor(request),

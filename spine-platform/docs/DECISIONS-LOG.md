@@ -691,3 +691,17 @@ Reference: `app/services/taxonomy/{service,models}.py`, `POST /api/v1/usmo/taxon
 - **Checkpoint resume (tests).** A thread resumes only inside its own tenant. Another tenant gets nothing from `get_tuple` or `list`. The worker cannot update checkpoint rows.
 - **Open gap: applying an approved `ALIGN_CATALOGUE`.** `commit_approved` has no apply function for this action yet. An approved alignment therefore cannot be committed. The human-only `alignments` write path needs a design before it is built. The apply step is the next item.
 - **Tests.** `tests/test_agent_platform.py`: 8 pass.
+
+## Phase F slice 2: ALIGN_CATALOGUE apply, supervisor specialists
+
+- **Apply design (best approach chosen).** Alignments stay human-authored. The API still creates alignments only as PROPOSED, and a human still decides them. The only new path is an apply: a human approver session, inside an apply for an approved `ALIGN_CATALOGUE` proposal, creates the alignment directly as APPROVED. The database checks the approval, the exact concept, catalogue item and alignment type, that the concept is APPROVED on the same version, and that the insert is not a duplicate (migration 0025). The applying human is recorded as creator and decider. The approval itself is still a separate human act.
+- **Governance change.** `commit_approved` takes an optional `actor_id`, so trigger checks see the applying human. Previously the transaction had no actor.
+- **One apply entry point.** `agents/apply.py` routes an approved proposal to the enrichment or alignment apply by its action. The approval route calls it. Actions with no apply step (`NORMALIZE_USMO`) return 409 `NOT_APPLICABLE`.
+- **Specialists (`agents/specialists.py`, `agents/supervisor.py`).** Four tasks run under one LangGraph supervisor, with tenant-scoped checkpoints:
+  - `alignment`: proposes ALIGN_CATALOGUE from candidate lists (slice 1).
+  - `usmo`: proposes NORMALIZE_USMO new titles. It may only name USMO entries that the application listed as candidates (approved concepts on the version). Titles are 1 to 500 characters and must differ from the current title. Nothing applies it yet.
+  - `review`: read-only mechanical check of the version's rows, reporting counts and warnings. No model call.
+  - `evidence`: read-only list of evidence IDs linked to the version. No model call.
+- **Not built.** Applying an approved NORMALIZE_USMO change. It needs a design for how a human-approved title reaches the registry, which is append-only. The generation specialist is not wrapped in the supervisor: generation already runs as the worker's GENERATE_SPINE job, and a draft is not approved content, so I did not add a second path. Source-linking for evidence is read-only, and the source-linking write remains the existing API route.
+- **Grants (migration 0026).** The worker can read `usmo_entries`, `spine_version_evidence` and `evidence`. It cannot write them.
+- **Tests.** `tests/test_alignment_apply.py` (7 pass) covers the apply: approval required, exactly once, role and tenant refusal, a direct APPROVED insert refused outside an apply, a mismatched insert refused inside one, and no worker write. `tests/test_specialists.py` (8 pass) covers the tool surface, the read-only review and evidence tasks, candidate-only USMO proposals, non-applicability of NORMALIZE_USMO, unknown-task refusal, and tenant isolation.

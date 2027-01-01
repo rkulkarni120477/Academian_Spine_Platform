@@ -188,10 +188,15 @@ def commit_approved(
     proposal_id: uuid.UUID,
     current_revision: int,
     apply: Callable[[Any, dict[str, Any]], None],
+    actor_id: uuid.UUID | None = None,
 ) -> dict[str, Any]:
-    """Apply an approved change exactly once. Refuses anything not approved as recorded."""
+    """Apply an approved change exactly once. Refuses anything not approved as recorded.
+
+    ``actor_id`` is the human who performs the apply. Trigger checks compare created_by and
+    decided_by against it, so a human apply must pass it.
+    """
     with (
-        TenantSession(engine, scope=TenantContext(tenant_id, None)) as session,
+        TenantSession(engine, scope=TenantContext(tenant_id, actor_id)) as session,
         session.begin(),
     ):
         # Serialise commits for one proposal; the lock releases at transaction end.
