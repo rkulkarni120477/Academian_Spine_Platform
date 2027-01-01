@@ -5,6 +5,7 @@ import os
 import uuid
 from contextlib import asynccontextmanager
 from threading import RLock
+from types import SimpleNamespace
 from typing import Literal
 
 import sqlalchemy as sa
@@ -43,6 +44,7 @@ from spine_platform.export.cre import service as spine_cre_export
 from spine_platform.export.national import CSV_MEDIA_TYPE
 from spine_platform.generation import service as spine_generation
 from spine_platform.k12 import service as spine_k12
+from spine_platform.mcp.server import MCPAuthError, MCPContext, build_mcp
 from spine_platform.spines import authoring as spine_authoring
 from spine_platform.spines import core as spine_core
 from spine_platform.spines import crawl as spine_crawl
@@ -1109,6 +1111,43 @@ async def error_response(_request: Request, exc: StarletteHTTPException) -> JSON
     return JSONResponse(status_code=exc.status_code, content={"error": detail}, headers=exc.headers)
 
 
+def _mcp_authenticate(application):
+    """MCP bearer check: the same AuthService and tenant rules as REST, then spines.read."""
+
+    def authenticate(token, *, host, tenant_header):
+        request = SimpleNamespace(app=application)
+        try:
+            service = auth_service(request)
+            actor, _identity = service.authenticate(token, host=host, tenant_header=tenant_header)
+        except InvalidIdentity as exc:
+            raise MCPAuthError(401, "INVALID_TOKEN", "Invalid access token") from exc
+        except TenantDenied as exc:
+            raise MCPAuthError(403, "TENANT_DENIED", "Tenant access denied") from exc
+        except (
+            IdentityUnavailable,
+            SQLAlchemyError,
+            BotoCoreError,
+            ClientError,
+            KeyError,
+            ValueError,
+            RuntimeError,
+            OSError,
+        ) as exc:
+            raise MCPAuthError(
+                503, "AUTH_UNAVAILABLE", "Authentication service unavailable"
+            ) from exc
+        if "spines.read" not in actor.capabilities:
+            raise MCPAuthError(403, "FORBIDDEN", "Not allowed to perform this action")
+        core_actor = CoreActor(
+            user_id=uuid.UUID(str(actor.user_id)),
+            tenant_id=uuid.UUID(str(actor.tenant_id)),
+            role=actor.role,
+        )
+        return MCPContext(engine=service.engine, actor=core_actor)
+
+    return authenticate
+
+
 def create_app(*, service=None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application):
@@ -1123,7 +1162,8 @@ def create_app(*, service=None) -> FastAPI:
             ):
                 raise ValueError("Production authentication configuration is required")
         try:
-            yield
+            async with mcp_sessions.run():
+                yield
         finally:
             if application.state.owns_auth_engine:
                 application.state.auth_service.engine.dispose()
@@ -1143,6 +1183,8 @@ def create_app(*, service=None) -> FastAPI:
     application.state.owns_auth_engine = False
     application.state.local_engine = None
     application.state.human_engine = None
+    mcp_app, mcp_sessions = build_mcp(_mcp_authenticate(application))
+    application.mount("/mcp", mcp_app)
     if local_enabled(os.environ):
         application.add_middleware(
             CORSMiddleware,

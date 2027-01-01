@@ -13,8 +13,10 @@ from spine_platform.worker import STALE_SECONDS, healthy, run
 def test_liveness_is_explicitly_public_and_not_readiness():
     with TestClient(create_app()) as client:
         assert client.get("/health").json() == {"status": "ok"}
-        for path in ["/ready", "/docs", "/openapi.json", "/mcp"]:
+        for path in ["/ready", "/docs", "/openapi.json"]:
             assert client.get(path).status_code == 404
+        # /mcp is mounted, so it answers; without a bearer token it must refuse (deny by default).
+        assert client.post("/mcp/", json={}).status_code == 401
         # Ported spine routes exist but deny unauthenticated callers.
         assert client.get("/api/v1/spines").status_code == 401
 
@@ -45,7 +47,10 @@ def test_inv5_future_routes_default_to_deny(headers):
 def test_every_registered_route_has_explicit_default_authorization():
     app: FastAPI = create_app()
     for route in app.routes:
-        assert isinstance(route, APIRoute)
+        if not isinstance(route, APIRoute):
+            # The only mount is /mcp, which has its own bearer middleware (tests/test_mcp_reads.py).
+            assert route.path == "/mcp"
+            continue
         assert authorize_request in [dependency.call for dependency in route.dependant.dependencies]
 
 
