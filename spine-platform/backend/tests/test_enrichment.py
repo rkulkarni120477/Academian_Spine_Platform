@@ -66,6 +66,7 @@ def _actor(user, tenant, role):
 @pytest.fixture
 def world(api, database):  # noqa: F811 - api seeds tenants, users and spines
     with database.begin() as c:
+        c.execute(sa.text("SET LOCAL session_replication_role = replica"))
         c.execute(
             sa.text(
                 "INSERT INTO users (id, email, name, role, cognito_sub, is_active) VALUES "

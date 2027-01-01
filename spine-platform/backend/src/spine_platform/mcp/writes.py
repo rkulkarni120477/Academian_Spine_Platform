@@ -28,6 +28,9 @@ AGENT_NAME = "mcp"
 ACTION = "MCP_WRITE"
 OPERATION_UPDATE = "update_rows"
 OPERATION_DELETE = "delete_subjects"
+OPERATION_REPLACE = "replace_rows"
+OPERATION_COMMIT = "commit_batch"
+OPERATIONS = (OPERATION_UPDATE, OPERATION_DELETE, OPERATION_REPLACE, OPERATION_COMMIT)
 AUDIT_SUBJECTS_DELETED = "MCP_SUBJECTS_DELETED"
 AUDIT_ROWS_UPDATED = "MCP_ROWS_UPDATED"
 _HEADER_FOR = dict(zip(NATIONAL_FIELDS, NATIONAL_HEADER, strict=True))
@@ -371,8 +374,14 @@ def _apply_delete(
 def _apply_change(
     session: Any, change: dict[str, Any], *, proposal_id: uuid.UUID, actor: CoreActor
 ) -> None:
-    if change.get("operation") == OPERATION_DELETE:
+    operation = change.get("operation")
+    if operation == OPERATION_DELETE:
         _apply_delete(session, change, proposal_id=proposal_id, actor=actor)
+    elif operation in (OPERATION_REPLACE, OPERATION_COMMIT):
+        # Imported here: the replace module imports this one.
+        from spine_platform.mcp import replace
+
+        replace.apply_span(session, change, proposal_id=proposal_id, actor=actor)
     else:
         _apply_update(session, change, proposal_id=proposal_id, actor=actor)
 
@@ -402,7 +411,7 @@ def apply_update(
         ):
             raise CoreError(409, "NOT_APPLICABLE", "this proposal is not an MCP row write")
         change = proposal["change"]
-        if change.get("operation") not in (OPERATION_UPDATE, OPERATION_DELETE):
+        if change.get("operation") not in OPERATIONS:
             raise CoreError(409, "NOT_APPLICABLE", "this MCP write operation cannot be applied yet")
         if change.get("requested_by") == str(actor.user_id):
             raise CoreError(403, "SELF_APPROVAL", "the requester cannot approve their own change")

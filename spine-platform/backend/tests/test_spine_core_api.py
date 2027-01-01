@@ -36,6 +36,7 @@ ROW_VALUES["suggested_instr_hours"] = 12
 @pytest.fixture
 def api(database, monkeypatch):
     with database.begin() as c:
+        c.execute(sa.text("SET LOCAL session_replication_role = replica"))
         for tenant, slug in [(TENANT_A, "alpha"), (TENANT_B, "beta")]:
             c.execute(
                 sa.text("INSERT INTO tenants (id, slug, name) VALUES (:id, :slug, :slug)"),

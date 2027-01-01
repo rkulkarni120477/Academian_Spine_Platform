@@ -40,6 +40,9 @@ def world(api, monkeypatch):  # noqa: F811
         runtime(api, "test_human").url.render_as_string(hide_password=False),
     )
     with api.begin() as c:
+        # Test seed only: the schema owner inherits the approver role, whose insert guard
+        # would refuse this fixture. Same bypass as test_spine_transitions.
+        c.execute(sa.text("SET LOCAL session_replication_role = replica"))
         c.execute(
             sa.text("UPDATE spines SET current_version_id = :v WHERE id = :s"),
             {"v": DRAFT_VERSION, "s": DRAFT_SPINE},

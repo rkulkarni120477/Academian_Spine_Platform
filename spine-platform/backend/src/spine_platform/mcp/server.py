@@ -18,7 +18,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from sqlalchemy.engine import Engine
 from starlette.responses import JSONResponse
 
-from spine_platform.mcp import reads, unpack, writes
+from spine_platform.mcp import reads, replace, unpack, writes
 from spine_platform.spines.core import CoreActor, CoreError
 
 # Same 32 MiB body limit as the reference: a confirmed batch can be larger than the SDK default.
@@ -233,17 +233,44 @@ def build_mcp(authenticate: Authenticate) -> tuple[MCPAuthMiddleware, Any]:
 
     @server.tool(
         description=(
-            "Commit a confirmed batch. Not available yet: batch commits will need human approval, "
-            "which is not built in this release."
+            "Replace an explicit set of rows (draft versions only). Source rows left out of rows "
+            "are deleted. Rows without an id are added with new course IDs. Nothing is written "
+            "until a human approves the exact change. Pass expected_revision from the read."
+        )
+    )
+    def replace_selected_rows(
+        spine_id: str,
+        expected_revision: int,
+        source_row_ids: list[str],
+        rows: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        return _run(
+            lambda engine, actor: replace.propose_replace_rows(
+                engine,
+                actor,
+                _uuid(spine_id, "spine_id"),
+                expected_revision,
+                source_row_ids,
+                rows,
+            )
+        )
+
+    @server.tool(
+        description=(
+            "Propose committing the open batch of an unpack session. Nothing is written until a "
+            "human approves the exact change, and the cursor advances only when it is applied."
         )
     )
     def commit_batch(session_id: str, batch_id: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
-        return {
-            "error": "NOT_AVAILABLE",
-            "message": (
-                "Batch commits need human approval, which is not built yet. No rows were changed."
-            ),
-        }
+        return _run(
+            lambda engine, actor: replace.propose_commit_batch(
+                engine,
+                actor,
+                _uuid(session_id, "session_id"),
+                _uuid(batch_id, "batch_id"),
+                rows,
+            )
+        )
 
     app = server.streamable_http_app(
         streamable_http_path="/",

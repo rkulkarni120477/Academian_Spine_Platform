@@ -153,7 +153,7 @@ def test_abort_stops_the_cursor_and_hides_the_batch(current_versions):  # noqa: 
     assert reopened["session_id"] != sid  # a new cursor can open after an abort
 
 
-def test_commit_batch_is_refused_and_changes_nothing(current_versions):  # noqa: F811
+def test_commit_batch_without_rows_is_refused_and_changes_nothing(current_versions):  # noqa: F811
     engine = current_versions
     with TestClient(create_app()) as client:
         sid = _start(client)["session_id"]
@@ -165,7 +165,7 @@ def test_commit_batch_is_refused_and_changes_nothing(current_versions):  # noqa:
             "commit_batch",
             {"session_id": sid, "batch_id": batch["batch_id"], "rows": []},
         )
-    assert result["error"] == "NOT_AVAILABLE"
+    assert result["error"] == "ROWS_REQUIRED"
     with engine.connect() as c:
         rows = c.execute(
             sa.text("SELECT count(*) FROM spine_rows WHERE spine_version_id = :v"),
