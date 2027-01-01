@@ -61,7 +61,8 @@ def test_viewer_has_no_library_access_and_sme_reads_only(api):  # noqa: F811
     created = _text_source(client).json()
     listed = client.get("/api/v1/library", headers=headers(SME, TENANT_A))
     assert listed.status_code == 200
-    assert [s["id"] for s in listed.json()] == [created["id"]]
+    assert listed.json()["total"] == 1
+    assert [s["id"] for s in listed.json()["items"]] == [created["id"]]
     detail = client.get(f"/api/v1/library/{created['id']}", headers=headers(SME, TENANT_A))
     assert detail.status_code == 200
     assert detail.json()["content"] == TEXT_BODY["content"]
@@ -72,7 +73,8 @@ def test_other_tenant_cannot_see_or_bind_the_library(api):  # noqa: F811
     created = _text_source(client).json()
     other = client.get(f"/api/v1/library/{created['id']}", headers=headers(OTHER_CREATOR, TENANT_B))
     assert other.status_code == 404
-    assert client.get("/api/v1/library", headers=headers(OTHER_CREATOR, TENANT_B)).json() == []
+    other_list = client.get("/api/v1/library", headers=headers(OTHER_CREATOR, TENANT_B)).json()
+    assert other_list == {"items": [], "total": 0}
     bind = client.post(
         f"/api/v1/spines/{OTHER_SPINE}/sources",
         json={"library_source_id": created["id"]},
@@ -183,3 +185,59 @@ def test_library_rows_are_immutable_for_the_api_role(api, database):  # noqa: F8
             sa.text("UPDATE tenant_library_sources SET title = 'changed' WHERE id = :id"),
             {"id": uuid.UUID(source["id"])},
         )
+
+
+def _categorise(database, source_id, category, name, crawl_status="COMPLETED"):
+    with database.begin() as c:
+        c.execute(
+            sa.text(
+                "UPDATE tenant_library_sources "
+                "SET category = CAST(:cat AS library_source_category), "
+                "name = :name, crawl_status = :status, item_count = 3 WHERE id = :id"
+            ),
+            {"cat": category, "name": name, "status": crawl_status, "id": uuid.UUID(source_id)},
+        )
+
+
+def test_list_returns_reference_envelope_with_list_fields(api, database):  # noqa: F811
+    client = TestClient(create_app())
+    source = _text_source(client).json()
+    listed = client.get("/api/v1/library", headers=headers(CREATOR, TENANT_A)).json()
+    assert set(listed) == {"items", "total"}
+    item = listed["items"][0]
+    for key in ("category", "name", "crawl_status", "is_active", "item_count", "usable"):
+        assert key in item or key == "usable"
+    assert item["id"] == source["id"]
+    assert item["crawl_status"] == "DRAFT"
+    assert item["is_active"] is True
+    assert item["name"] == TEXT_BODY["title"]
+
+
+def test_list_filters_pages_and_rejects_bad_filters(api, database):  # noqa: F811
+    client = TestClient(create_app())
+    first = _text_source(client, body={"title": "Cluster alpha", "content": "alpha text"}).json()
+    second = _text_source(client, body={"title": "Pathway beta", "content": "beta text"}).json()
+    _categorise(database, first["id"], "STATE_STANDARD", "Cluster alpha")
+    _categorise(database, second["id"], "CERTIFICATE", "Pathway beta", crawl_status="FAILED")
+    h = headers(CREATOR, TENANT_A)
+
+    by_category = client.get("/api/v1/library?category=CERTIFICATE", headers=h).json()
+    assert [s["id"] for s in by_category["items"]] == [second["id"]]
+
+    by_status = client.get("/api/v1/library?crawl_status=COMPLETED", headers=h).json()
+    assert [s["id"] for s in by_status["items"]] == [first["id"]]
+
+    by_text = client.get("/api/v1/library?q=alpha", headers=h).json()
+    assert by_text["total"] == 1 and by_text["items"][0]["id"] == first["id"]
+
+    paged = client.get("/api/v1/library?limit=1&offset=1", headers=h).json()
+    assert paged["total"] == 2 and len(paged["items"]) == 1
+
+    usable = client.get("/api/v1/library?usable=true", headers=h).json()
+    assert [s["id"] for s in usable["items"]] == []  # no successful revision yet
+    not_usable = client.get("/api/v1/library?usable=false", headers=h).json()
+    assert not_usable["total"] == 2
+
+    assert client.get("/api/v1/library?category=NOPE", headers=h).status_code == 422
+    assert client.get("/api/v1/library?crawl_status=NOPE", headers=h).status_code == 422
+    assert client.get("/api/v1/library?limit=0", headers=h).status_code == 422

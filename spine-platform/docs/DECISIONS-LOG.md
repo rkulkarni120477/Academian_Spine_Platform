@@ -797,3 +797,26 @@ Reference: `app/services/taxonomy/{service,models}.py`, `POST /api/v1/usmo/taxon
 - **Guards and grants (migration 0035).** The approver role gets UPDATE and INSERT on the three JSON columns. The row rules from 0033 limit which rows it may touch, as for the other columns.
 - **Deviation: the target REST path.** The target's REST row update writes only the 14 national fields. It still does not write K-12 fields. The MCP path now does. This is a known gap on the REST side, not something Phase G changes.
 - **Tests.** `tests/test_mcp_k12.py` (5): get_rows returns flattened K-12 without provenance; a write keeps provenance, moves certificate values and keeps relationships, and the approved apply stores them; unknown key refused; `usmo_objectives` must be a list of strings; the approver cannot write the K-12 columns directly.
+
+## Phase G closed
+
+See `docs/PHASE-G-REPORT.md`. Final full suite 520 passed, 0 failed. Parity 21 passed. Secret scan clean.
+
+## Phase H slice 1: backend read shapes for the reference UI
+
+- **Spine list (`GET /api/v1/spines`)**: now returns the reference envelope `{items, total}` with
+  `limit`, `offset`, `status`, `q`, `cluster`, `pathway`, `sort` filters. Deviation corrected to
+  the reference: CREATOR sees only spines they created, SME_REVIEWER sees assigned or reviewed
+  non-draft spines, VIEWER sees published spines only, ADMIN sees all in the tenant. The earlier
+  target behaviour (all tenant spines for CREATOR and SME) was wider than the reference.
+  Unpack status reads the target's `tenant_unpack_sessions` (MCP cursors). The reference reads
+  `spine_unpack_sessions`; that legacy table is kept but not used by new code. Logged as an
+  open mapping.
+- **Library list (`GET /api/v1/library`)**: now returns `{items, total}` with `limit`, `offset`,
+  `category`, `crawl_status`, `source_key`, `q`, `active`, `usable` filters. Migration 0036 adds
+  the reference list columns to `tenant_library_sources` (additive; legacy tables untouched).
+  Existing text and URL rows get `name` from `title`, `crawl_status = DRAFT`, `is_active = true`,
+  and `category`, `state_code`, `source_key`, `item_count` NULL. Crawling is not built, so only
+  the list and filter shape are ported. Deviation: `cluster` and `pathway` filters are not
+  offered on the library list, because the target library has no spine-level classification.
+- Reference `usable` rule kept: active, a successful revision, and at least one item.

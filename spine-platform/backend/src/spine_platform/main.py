@@ -50,6 +50,7 @@ from spine_platform.spines import core as spine_core
 from spine_platform.spines import crawl as spine_crawl
 from spine_platform.spines import evidence as spine_evidence
 from spine_platform.spines import library as spine_library
+from spine_platform.spines import listing as spine_listing
 from spine_platform.spines import reviews as spine_reviews
 from spine_platform.spines import transitions as spine_transitions
 from spine_platform.spines.core import CoreActor, CoreError
@@ -246,11 +247,31 @@ def create_spine_route(request: Request, body: CreateSpineBody):
 
 
 @protected("spines.read")
-def list_spines_route(request: Request):
+def list_spines_route(
+    request: Request,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    status_filter: str | None = Query(default=None, alias="status"),
+    q: str | None = Query(default=None),
+    cluster: str | None = Query(default=None),
+    pathway: str | None = Query(default=None),
+    sort: str = Query(default="newest"),
+):
     engine = auth_service(request).engine
-    return JSONResponse(
-        jsonable_encoder(_core_call(spine_core.list_spines, engine, _core_actor(request)))
+    page = _core_call(
+        lambda: spine_listing.list_spines_page(
+            engine,
+            _core_actor(request),
+            limit=limit,
+            offset=offset,
+            status=status_filter,
+            q=q,
+            cluster=cluster,
+            pathway=pathway,
+            sort=sort,
+        )
     )
+    return JSONResponse(jsonable_encoder(page))
 
 
 @protected("spines.read")
@@ -408,11 +429,33 @@ def create_url_source_route(request: Request, body: UrlSourceBody):
 
 
 @protected("sources.read")
-def list_library_route(request: Request):
+def list_library_route(
+    request: Request,
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    category: str | None = Query(default=None),
+    crawl_status: str | None = Query(default=None),
+    source_key: str | None = Query(default=None),
+    q: str | None = Query(default=None),
+    active: bool | None = Query(default=None),
+    usable: bool | None = Query(default=None),
+):
     engine = auth_service(request).engine
-    return JSONResponse(
-        jsonable_encoder(_core_call(spine_library.list_library, engine, _core_actor(request)))
+    page = _core_call(
+        lambda: spine_library.list_library(
+            engine,
+            _core_actor(request),
+            limit=limit,
+            offset=offset,
+            category=category,
+            crawl_status=crawl_status,
+            source_key=source_key,
+            q=q,
+            active=active,
+            usable=usable,
+        )
     )
+    return JSONResponse(jsonable_encoder(page))
 
 
 @protected("sources.read")

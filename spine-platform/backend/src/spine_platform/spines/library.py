@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import uuid
+from typing import Any
 
 import sqlalchemy as sa
 from sqlalchemy.engine import Engine
@@ -34,8 +35,23 @@ MAX_TITLE = 255
 MAX_CONTENT_CHARS = 262_144
 MAX_URL_CHARS = 2048
 SOURCE_COLUMNS = (
-    "id, title, source_type::text AS source_type, source_url, content_sha256, created_by"
+    "id, title, source_type::text AS source_type, source_url, content_sha256, created_by, "
+    "created_at, updated_at, category::text AS category, name, description, source_key, "
+    "state_code, normalized_url, original_filename, content_type, size_bytes, s3_key, "
+    "crawl_status, is_active, latest_revision_number, successful_revision_id, "
+    "successful_focus_text, item_count, error_detail, crawled_at, metadata_json"
 )
+LIBRARY_CRAWL_STATUSES = (
+    "DRAFT",
+    "PENDING",
+    "QUEUED",
+    "CRAWLING",
+    "COMPLETED",
+    "PARTIALLY_COMPLETED",
+    "FAILED",
+)
+LIBRARY_CATEGORIES = ("STATE_STANDARD", "ADVANCE_CTE", "CERTIFICATE")
+LIST_MAX_LIMIT = 200
 
 
 def _session(engine: Engine, actor: CoreActor) -> TenantSession:
@@ -90,9 +106,9 @@ def _store(
         session.execute(
             sa.text(
                 "INSERT INTO tenant_library_sources (id, tenant_id, title, source_type, "
-                "source_url, "
-                "content, content_sha256, created_by) VALUES (:id, :tenant, :title, "
-                "CAST(:type AS library_source_type), :url, :content, :sha, :user)"
+                "source_url, content, content_sha256, created_by, name, normalized_url) "
+                "VALUES (:id, :tenant, :title, CAST(:type AS library_source_type), :url, "
+                ":content, :sha, :user, :title, :url)"
             ),
             {
                 "id": source_id,
@@ -165,13 +181,69 @@ def create_url_source(engine: Engine, actor: CoreActor, title: str, url: str) ->
     )
 
 
-def list_library(engine: Engine, actor: CoreActor) -> list[dict]:
+def list_library(
+    engine: Engine,
+    actor: CoreActor,
+    *,
+    limit: int = 50,
+    offset: int = 0,
+    category: str | None = None,
+    crawl_status: str | None = None,
+    source_key: str | None = None,
+    q: str | None = None,
+    active: bool | None = None,
+    usable: bool | None = None,
+) -> dict[str, Any]:
+    """Reference envelope {items, total}, newest first."""
     _require_reader(actor)
+    limit = max(1, min(limit, LIST_MAX_LIMIT))
+    offset = max(0, offset)
+    if category is not None and category not in LIBRARY_CATEGORIES:
+        raise CoreError(422, "VALIDATION_FAILED", "Invalid library category filter")
+    if crawl_status is not None and crawl_status not in LIBRARY_CRAWL_STATUSES:
+        raise CoreError(422, "VALIDATION_FAILED", "Invalid crawl status filter")
+    clauses = ["TRUE"]
+    params: dict[str, Any] = {"limit": limit, "offset": offset}
+    if category is not None:
+        clauses.append("category::text = :category")
+        params["category"] = category
+    if crawl_status is not None:
+        clauses.append("crawl_status = :crawl_status")
+        params["crawl_status"] = crawl_status
+    if source_key is not None:
+        clauses.append("source_key = :source_key")
+        params["source_key"] = source_key
+    needle = q.strip() if q else ""
+    if needle:
+        escaped = needle.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        clauses.append("(name ILIKE :q OR description ILIKE :q)")
+        params["q"] = f"%{escaped}%"
+    if active is not None:
+        clauses.append("is_active = :active")
+        params["active"] = active
+    if usable is not None:
+        # Reference rule: active, a successful crawl revision, and at least one item.
+        usable_sql = (
+            "(is_active AND successful_revision_id IS NOT NULL AND COALESCE(item_count, 0) > 0)"
+        )
+        clauses.append(usable_sql if usable else f"NOT {usable_sql}")
+    where = " AND ".join(clauses)
     with _session(engine, actor) as session, session.begin():
-        rows = session.execute(
-            sa.text(f"SELECT {SOURCE_COLUMNS} FROM tenant_library_sources ORDER BY created_at DESC")
-        ).mappings()
-        return [dict(row) for row in rows]
+        total = session.execute(
+            sa.text(f"SELECT count(*) FROM tenant_library_sources WHERE {where}"), params
+        ).scalar_one()
+        rows = (
+            session.execute(
+                sa.text(
+                    f"SELECT {SOURCE_COLUMNS} FROM tenant_library_sources WHERE {where} "
+                    "ORDER BY created_at DESC, id DESC LIMIT :limit OFFSET :offset"
+                ),
+                params,
+            )
+            .mappings()
+            .all()
+        )
+    return {"items": [dict(row) for row in rows], "total": int(total)}
 
 
 def get_library_source(engine: Engine, actor: CoreActor, source_id: uuid.UUID) -> dict:

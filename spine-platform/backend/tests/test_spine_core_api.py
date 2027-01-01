@@ -153,16 +153,20 @@ def test_viewer_lists_only_published_spines(api):
     client = TestClient(create_app())
     response = client.get("/api/v1/spines", headers=headers(VIEWER, TENANT_A))
     assert response.status_code == 200
-    assert [s["id"] for s in response.json()] == [str(PUBLISHED_SPINE)]
+    assert [s["id"] for s in response.json()["items"]] == [str(PUBLISHED_SPINE)]
 
 
-def test_sme_and_creator_list_drafts_in_their_tenant(api):
+def test_creator_lists_own_spines_and_sme_sees_none_unassigned(api):
+    # Reference rule (role-scoped list): a creator sees spines they created; an SME sees only
+    # spines assigned or reviewed by them, and never drafts. Both seeded spines belong to CREATOR.
     client = TestClient(create_app())
-    for user in (SME, CREATOR):
-        ids = {
-            s["id"] for s in client.get("/api/v1/spines", headers=headers(user, TENANT_A)).json()
-        }
-        assert ids == {str(DRAFT_SPINE), str(PUBLISHED_SPINE)}
+    creator_ids = {
+        s["id"]
+        for s in client.get("/api/v1/spines", headers=headers(CREATOR, TENANT_A)).json()["items"]
+    }
+    assert creator_ids == {str(DRAFT_SPINE), str(PUBLISHED_SPINE)}
+    sme = client.get("/api/v1/spines", headers=headers(SME, TENANT_A)).json()
+    assert sme == {"items": [], "total": 0}
 
 
 def test_viewer_gets_404_for_a_draft_spine(api):
@@ -191,7 +195,7 @@ def test_tenant_b_cannot_read_tenant_a_spines_or_rows(api):
     rows = client.get(f"/api/v1/spines/{DRAFT_SPINE}/versions/{DRAFT_VERSION}/rows", headers=other)
     assert rows.status_code == 404
     listed = client.get("/api/v1/spines", headers=other).json()
-    assert [s["id"] for s in listed] == [str(OTHER_SPINE)]
+    assert [s["id"] for s in listed["items"]] == [str(OTHER_SPINE)]
 
 
 def test_token_for_tenant_a_cannot_be_used_against_tenant_b(api):
