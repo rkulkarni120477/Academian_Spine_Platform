@@ -196,7 +196,7 @@ export function Sidebar() {
     // identity state still unwinding. A full load also drops the query cache,
     // so nothing refetches into the revoked session.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- hard navigation on sign-out is deliberate (see comment above)
-    window.location.href = "/login/";
+    window.location.href = "/";
   }
 
   return (

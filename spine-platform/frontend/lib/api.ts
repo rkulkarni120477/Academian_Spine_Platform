@@ -1,5 +1,9 @@
 import { API_BASE_URL, API_PREFIX } from "@/lib/config";
-import type { LocalLoginResponse, MeResponse } from "@/lib/types";
+import type {
+  LocalLoginResponse,
+  MeResponse,
+  TenantDirectoryResponse,
+} from "@/lib/types";
 
 /** Dispatched on window when the server rejects a bearer token (401). */
 export const UNAUTHORIZED_EVENT = "spine:unauthorized";
@@ -117,11 +121,14 @@ export async function apiRequest<T>(
 
 export const authApi = {
   /** Local password login (SPINE_ENV=local only). Returns a token and the user's tenants. */
-  login: (email: string, password: string) =>
+  /** Local mode only. With a tenant slug the token carries only that tenant. */
+  login: (email: string, password: string, tenant?: string) =>
     apiRequest<LocalLoginResponse>("/auth/local/login", {
       method: "POST",
-      body: { email, password },
+      body: tenant ? { email, password, tenant } : { email, password },
     }),
+  /** Local mode only: active tenants (slug and name) for the landing page. */
+  tenants: () => apiRequest<TenantDirectoryResponse>("/auth/local/tenants"),
   me: (token: string, tenant: string) =>
     apiRequest<MeResponse>("/me", { token, tenant }),
   logout: (token: string, tenant: string) =>

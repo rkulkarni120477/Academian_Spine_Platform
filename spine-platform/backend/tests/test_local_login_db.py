@@ -195,9 +195,12 @@ def test_directory_lists_active_tenants_with_slug_and_name_only(seeded):
     client = TestClient(create_app())
     response = client.get(TENANTS)
     assert response.status_code == 200
-    assert response.json() == {
-        "tenants": [{"slug": "alpha", "name": "Alpha"}, {"slug": "beta", "name": "Beta"}]
-    }
+    tenants = response.json()["tenants"]
+    # The migrated test database also has its own default tenant, so check membership of the list.
+    assert {"slug": "alpha", "name": "Alpha"} in tenants
+    assert {"slug": "beta", "name": "Beta"} in tenants
+    assert all(set(t) == {"slug", "name"} for t in tenants)
+    assert "gamma" not in [t["slug"] for t in tenants]
 
 
 def test_directory_is_not_served_outside_local_mode(seeded, monkeypatch):

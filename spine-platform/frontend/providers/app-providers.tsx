@@ -11,21 +11,21 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 /**
  * Pages mount only after the stored session is restored. Their data hooks fire while
  * they mount, so rendering earlier sent unauthenticated requests (401). Anonymous visitors
- * go to the login page; the login page itself is always rendered.
+ * go to the landing page; the landing page and the login page are always rendered.
  */
 function AuthGate({ children }: { children: ReactNode }) {
   const { isLoading, isAuthenticated } = useIdentity();
   const pathname = usePathname();
   const router = useRouter();
-  const onLogin = pathname.startsWith("/login");
+  const onPublic = pathname.startsWith("/login") || pathname === "/";
 
   useEffect(() => {
-    if (!onLogin && !isLoading && !isAuthenticated) {
-      router.replace("/login/");
+    if (!onPublic && !isLoading && !isAuthenticated) {
+      router.replace("/");
     }
-  }, [onLogin, isLoading, isAuthenticated, router]);
+  }, [onPublic, isLoading, isAuthenticated, router]);
 
-  if (onLogin) return <>{children}</>;
+  if (onPublic) return <>{children}</>;
   if (!isAuthenticated) return null;
   return <>{children}</>;
 }

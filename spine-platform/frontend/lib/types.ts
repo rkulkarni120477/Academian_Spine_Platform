@@ -33,6 +33,15 @@ export interface LocalLoginResponse {
   tenants: LocalTenant[];
 }
 
+export interface TenantDirectoryItem {
+  slug: string;
+  name: string;
+}
+
+export interface TenantDirectoryResponse {
+  tenants: TenantDirectoryItem[];
+}
+
 export interface TokenResponse {
   access_token: string;
   token_type: string;

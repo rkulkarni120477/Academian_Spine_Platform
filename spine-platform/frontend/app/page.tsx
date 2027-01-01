@@ -1,17 +1,38 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect } from "react";
+
+import { useAuth } from "@/components/AuthProvider";
+import { LandingPage } from "@/components/LandingPage";
+import { TenantSignIn } from "@/components/TenantSignIn";
 
 /**
- * The spine list is the home page. The reference dashboard needs a metrics route the target
- * does not have yet. A client redirect keeps the static export shell intact (a server
- * redirect would emit an error shell without the app's root document).
+ * "/" is the landing page for anonymous visitors: tenant cards, or the sign-in for the tenant
+ * named in ?tenant=<slug>. Signed-in users go to the spine list. Client-side logic keeps the
+ * static export shell intact (a server redirect would emit an error shell).
  */
-export default function HomePage() {
+function HomeInner() {
+  const { status } = useAuth();
   const router = useRouter();
+  const tenant = useSearchParams().get("tenant");
+
   useEffect(() => {
-    router.replace("/spines/");
-  }, [router]);
-  return null;
+    if (status === "authenticated") {
+      router.replace("/spines/");
+    } else if (status === "choosing") {
+      router.replace("/login/");
+    }
+  }, [status, router]);
+
+  if (status === "authenticated" || status === "choosing") return null;
+  return tenant ? <TenantSignIn slug={tenant} /> : <LandingPage />;
+}
+
+export default function HomePage() {
+  return (
+    <Suspense fallback={null}>
+      <HomeInner />
+    </Suspense>
+  );
 }

@@ -48,14 +48,14 @@ describe("page gate (session restore and login redirect)", () => {
     expect(state.replace).not.toHaveBeenCalled();
   });
 
-  it("sends an anonymous visitor to login and renders no protected content", () => {
+  it("sends an anonymous visitor to the landing page and renders no protected content", () => {
     render(
       <AppProviders>
         <p>protected page</p>
       </AppProviders>,
     );
     expect(screen.queryByText("protected page")).toBeNull();
-    expect(state.replace).toHaveBeenCalledWith("/login/");
+    expect(state.replace).toHaveBeenCalledWith("/");
   });
 
   it("renders protected content for an authenticated user", () => {

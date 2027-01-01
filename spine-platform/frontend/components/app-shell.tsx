@@ -18,9 +18,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      // trailingSlash is on and skipTrailingSlashRedirect disables the
-      // auto-append, so the slash has to be explicit or the nav is a no-op.
-      router.replace("/login/");
+      router.replace("/");
     }
   }, [isLoading, isAuthenticated, router]);
 

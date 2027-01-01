@@ -37,7 +37,7 @@ interface AuthContextValue {
   /** Tenants offered after a password login; non-empty only while status is "choosing". */
   pendingTenants: LocalTenant[];
   /** Checks the password. Throws ApiError on failure. */
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, tenant?: string) => Promise<void>;
   /** Selects a tenant from the pending login and loads the identity. */
   chooseTenant: (tenantId: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -125,39 +125,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [pending],
   );
 
-  const login = useCallback(async (email: string, password: string) => {
-    const issued = await authApi.login(email.trim().toLowerCase(), password);
-    if (issued.tenants.length === 0) {
-      throw new Error(
-        "This account has no active tenant. Ask an administrator.",
+  const login = useCallback(
+    async (email: string, password: string, tenant?: string) => {
+      const issued = await authApi.login(
+        email.trim().toLowerCase(),
+        password,
+        tenant,
       );
-    }
-    const next: PendingLogin = {
-      token: issued.access_token,
-      tenants: issued.tenants,
-      expiresAt: new Date(Date.now() + issued.expires_in * 1000).toISOString(),
-    };
-    setPending(next);
-    if (issued.tenants.length === 1) {
-      // Single tenant: no choice to make. Select it directly.
-      const only = issued.tenants[0];
-      const identity = await authApi.me(next.token, only.id);
-      writeSession({
-        token: next.token,
-        tenant: only.id,
-        tenantName: only.name,
-        expiresAt: next.expiresAt,
-      });
-      setToken(next.token);
-      setTenant(only.id);
-      setTenantName(only.name);
-      setMe(identity);
-      setPending(null);
-      setStatus("authenticated");
-      return;
-    }
-    setStatus("choosing");
-  }, []);
+      if (issued.tenants.length === 0) {
+        throw new Error(
+          "This account has no active tenant. Ask an administrator.",
+        );
+      }
+      const next: PendingLogin = {
+        token: issued.access_token,
+        tenants: issued.tenants,
+        expiresAt: new Date(
+          Date.now() + issued.expires_in * 1000,
+        ).toISOString(),
+      };
+      setPending(next);
+      if (issued.tenants.length === 1) {
+        // Single tenant: no choice to make. Select it directly.
+        const only = issued.tenants[0];
+        const identity = await authApi.me(next.token, only.id);
+        writeSession({
+          token: next.token,
+          tenant: only.id,
+          tenantName: only.name,
+          expiresAt: next.expiresAt,
+        });
+        setToken(next.token);
+        setTenant(only.id);
+        setTenantName(only.name);
+        setMe(identity);
+        setPending(null);
+        setStatus("authenticated");
+        return;
+      }
+      setStatus("choosing");
+    },
+    [],
+  );
 
   const logout = useCallback(async () => {
     if (token && tenant) {
