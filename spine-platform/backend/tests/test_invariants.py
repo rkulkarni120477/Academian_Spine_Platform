@@ -28,6 +28,7 @@ REPO = BACKEND.parents[1]
 CAPABILITIES = BACKEND / "src" / "spine_platform" / "auth" / "capabilities.json"
 CRE_PROFILE = BACKEND / "src" / "spine_platform" / "export" / "cre" / "assets" / "cre_usmo_v1.json"
 LOCAL_LOGIN_PATH = "/api/v1/auth/local/login"
+LOCAL_TENANTS_PATH = "/api/v1/auth/local/tenants"
 ROLES = {"CREATOR", "SME_REVIEWER", "ADMIN", "VIEWER"}
 
 
@@ -102,8 +103,9 @@ def test_inv5_every_api_route_declares_a_capability():
     api_routes = [r for r in app.routes if isinstance(r, APIRoute) and r.path.startswith("/api/")]
     assert api_routes
     unmarked = [r.path for r in api_routes if not hasattr(r.endpoint, "spine_capability")]
-    # The local login is the one public API route: there is no session before it.
-    assert unmarked == [LOCAL_LOGIN_PATH]
+    # The local login and the local tenant directory are the only public API routes: there is
+    # no session before them. Both return 404 outside SPINE_ENV=local.
+    assert unmarked == [LOCAL_LOGIN_PATH, LOCAL_TENANTS_PATH]
 
 
 def test_inv7_no_aws_credentials_in_tracked_or_new_files():

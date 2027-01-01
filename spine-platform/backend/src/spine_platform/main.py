@@ -82,6 +82,7 @@ def fail(code, message, http_status):
 
 
 LOCAL_LOGIN_PATH = "/api/v1/auth/local/login"
+LOCAL_TENANTS_PATH = "/api/v1/auth/local/tenants"
 _DUMMY_HASH = hash_password("not-a-real-password")
 
 
@@ -129,6 +130,8 @@ def authorize_request(request: Request) -> None:
         return
     if request.scope.get("endpoint") is local_login:
         return  # the handler itself refuses unless local mode is enabled
+    if request.scope.get("endpoint") is local_tenant_directory:
+        return  # public in local mode only; the handler returns 404 otherwise
     capability = getattr(request.scope.get("endpoint"), "spine_capability", None)
     authorization = request.headers.getlist("authorization")
     if (
@@ -1090,7 +1093,7 @@ def publish_route(request: Request, spine_id: uuid.UUID, version_id: uuid.UUID):
     )
 
 
-def _login_sync(engine, email: str, password: str) -> dict:
+def _login_sync(engine, email: str, password: str, tenant_slug: str | None = None) -> dict:
     with engine.begin() as connection:
         rows = (
             connection.execute(
@@ -1104,6 +1107,12 @@ def _login_sync(engine, email: str, password: str) -> dict:
         fail("INVALID_CREDENTIALS", "Email or password is incorrect", 401)
     if not verify_password(password, rows[0]["password_hash"]):
         fail("INVALID_CREDENTIALS", "Email or password is incorrect", 401)
+    if tenant_slug is not None:
+        # Tenant-scoped login: the token carries only the tenant the sign-in page was opened for.
+        # A wrong or inactive tenant gets the same answer as a wrong password.
+        rows = [row for row in rows if row["tenant_slug"] == tenant_slug]
+        if not rows:
+            fail("INVALID_CREDENTIALS", "Email or password is incorrect", 401)
     tenants = [
         {
             "id": str(row["tenant_id"]),
@@ -1126,6 +1135,24 @@ def _login_sync(engine, email: str, password: str) -> dict:
     }
 
 
+def _tenant_directory_sync(engine) -> list[dict]:
+    with engine.begin() as connection:
+        rows = connection.execute(sa.text("SELECT * FROM local_tenant_directory()")).mappings().all()
+    return [{"slug": row["slug"], "name": row["name"]} for row in rows]
+
+
+async def local_tenant_directory(request: Request):
+    """Active tenants (slug and name only) for the local landing page. Local mode only."""
+    if not local_enabled(os.environ):
+        raise HTTPException(status_code=404, detail="Not found")
+    tenants = await run_in_threadpool(_tenant_directory_sync, local_engine(request))
+    return Response(
+        content=json.dumps({"tenants": tenants}),
+        media_type="application/json",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
 async def local_login(request: Request):
     """Local development password login. Refused unless SPINE_ENV=local with a local secret."""
     if not local_enabled(os.environ):
@@ -1136,6 +1163,7 @@ async def local_login(request: Request):
         fail("INVALID_REQUEST", "Request body must be JSON", 422)
     email = body.get("email") if isinstance(body, dict) else None
     password = body.get("password") if isinstance(body, dict) else None
+    tenant = body.get("tenant") if isinstance(body, dict) else None
     if (
         not isinstance(email, str)
         or not isinstance(password, str)
@@ -1143,8 +1171,16 @@ async def local_login(request: Request):
         or not 1 <= len(password) <= 256
     ):
         fail("INVALID_CREDENTIALS", "Email or password is incorrect", 401)
+    if tenant is not None and (not isinstance(tenant, str) or not 1 <= len(tenant) <= 64):
+        fail("INVALID_REQUEST", "tenant must be a tenant slug", 422)
     engine = local_engine(request)
-    payload = await run_in_threadpool(_login_sync, engine, email.strip().lower(), password)
+    payload = await run_in_threadpool(
+        _login_sync,
+        engine,
+        email.strip().lower(),
+        password,
+        tenant.strip().lower() if tenant else None,
+    )
     return Response(
         content=json.dumps(payload),
         media_type="application/json",
@@ -1248,6 +1284,7 @@ def create_app(*, service=None) -> FastAPI:
         )
     application.add_api_route("/health", health, methods=["GET"])
     application.add_api_route(LOCAL_LOGIN_PATH, local_login, methods=["POST"])
+    application.add_api_route(LOCAL_TENANTS_PATH, local_tenant_directory, methods=["GET"])
     application.add_api_route("/api/v1/me", me, methods=["GET"])
     application.add_api_route("/api/v1/auth/logout", logout, methods=["POST"])
     application.add_api_route(

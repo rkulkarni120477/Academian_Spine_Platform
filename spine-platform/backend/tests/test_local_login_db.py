@@ -180,3 +180,65 @@ def test_missing_local_database_url_fails_closed(seeded, monkeypatch):
     response = login(client, "only-a@local.invalid")
     assert response.status_code == 500
     assert "access_token" not in response.text
+
+
+TENANTS = "/api/v1/auth/local/tenants"
+INACTIVE_TENANT = uuid.UUID("30000000-0000-4000-8000-00000000000c")
+
+
+def test_directory_lists_active_tenants_with_slug_and_name_only(seeded):
+    with seeded.begin() as c:
+        c.execute(
+            sa.text("INSERT INTO tenants (id, slug, name, is_active) VALUES (:id, 'gamma', 'Gamma', false)"),
+            {"id": INACTIVE_TENANT},
+        )
+    client = TestClient(create_app())
+    response = client.get(TENANTS)
+    assert response.status_code == 200
+    assert response.json() == {
+        "tenants": [{"slug": "alpha", "name": "Alpha"}, {"slug": "beta", "name": "Beta"}]
+    }
+
+
+def test_directory_is_not_served_outside_local_mode(seeded, monkeypatch):
+    monkeypatch.delenv("SPINE_ENV")
+    response = TestClient(create_app()).get(TENANTS)
+    assert response.status_code == 404
+
+
+def test_tenant_scoped_login_issues_a_token_for_that_tenant_only(seeded):
+    client = TestClient(create_app())
+    body = client.post(
+        LOGIN, json={"email": "multi@local.invalid", "password": PASSWORD, "tenant": "beta"}
+    ).json()
+    assert [t["slug"] for t in body["tenants"]] == ["beta"]
+    token = body["access_token"]
+    allowed = client.get(
+        "/api/v1/me", headers={"Authorization": f"Bearer {token}", "X-Tenant-Id": str(TENANT_B)}
+    )
+    assert allowed.status_code == 200
+    refused = client.get(
+        "/api/v1/me", headers={"Authorization": f"Bearer {token}", "X-Tenant-Id": str(TENANT_A)}
+    )
+    assert refused.status_code != 200
+
+
+@pytest.mark.parametrize(
+    "email, tenant",
+    [
+        ("multi@local.invalid", "nonexistent"),
+        ("only-a@local.invalid", "beta"),  # real user, but not a member of beta
+        ("disabled@local.invalid", "alpha"),
+    ],
+)
+def test_wrong_tenant_gets_the_same_answer_as_a_wrong_password(seeded, email, tenant):
+    client = TestClient(create_app())
+    response = client.post(LOGIN, json={"email": email, "password": PASSWORD, "tenant": tenant})
+    assert response.status_code == 401
+    assert response.json()["error"]["message"] == "Email or password is incorrect"
+
+
+def test_tenant_must_be_a_string(seeded):
+    client = TestClient(create_app())
+    response = client.post(LOGIN, json={"email": "multi@local.invalid", "password": PASSWORD, "tenant": 7})
+    assert response.status_code == 422
