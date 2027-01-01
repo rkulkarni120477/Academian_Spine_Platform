@@ -1198,7 +1198,7 @@ def _login_sync(engine, email: str, password: str, tenant_slug: str | None = Non
                 "id": str(t.tenant_id),
                 "slug": t.slug,
                 "name": t.name,
-                "role": primary_role(t.roles) or "PLATFORM_ADMIN",
+                "role": primary_role(t.roles) or "SUPER_ADMIN",
                 "roles": [role for role in TENANT_ROLES if role in t.roles],
             }
             for t in tenants

@@ -24,6 +24,8 @@ type IdentityContextValue = {
   userId: string | null;
   me: MeResponse | null;
   role: UserRole | null;
+  /** All roles held in the current tenant. A super administrator holds SUPER_ADMIN. */
+  roles: string[];
   isLoading: boolean;
   isAuthenticated: boolean;
   /** Always false in the target: there is no dev user picker. */
@@ -62,6 +64,7 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
       userId: auth.me?.user_id ?? null,
       me: (auth.me as MeResponse | null) ?? null,
       role: (auth.me?.role as UserRole | undefined) ?? null,
+      roles: auth.me?.roles ?? (auth.me?.role ? [auth.me.role] : []),
       isLoading: auth.status === "loading",
       isAuthenticated: auth.status === "authenticated",
       devPickerEnabled: false,
@@ -90,6 +93,7 @@ export function useIdentity(): IdentityContextValue {
 export function roleDisplayLabel(
   role: UserRole | string | null | undefined,
 ): string {
+  if (role === "SUPER_ADMIN") return "Super Administrator";
   if (role === "ADMIN") return "Product Admin";
   if (role === "SME_REVIEWER") return "SME Reviewer";
   if (role === "CREATOR") return "Creator";

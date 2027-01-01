@@ -179,7 +179,7 @@ export function Sidebar() {
     searchParams.get("status"),
   );
   const router = useRouter();
-  const { me, role, logout, isLoading } = useIdentity();
+  const { me, role, roles, logout, isLoading } = useIdentity();
 
   const initials =
     me?.name
@@ -235,7 +235,9 @@ export function Sidebar() {
           : NAV_ITEMS.filter(
               (item) =>
                 !item.hidden &&
-                (!item.roles || (role && item.roles.includes(role))),
+                (!item.roles ||
+                  item.roles.some((r) => roles.includes(r)) ||
+                  (roles.includes("SUPER_ADMIN") && item.roles.includes("ADMIN"))),
             ).map((item) => {
               const Icon = item.icon;
               const active = item.href === activeHref;
@@ -290,7 +292,7 @@ export function Sidebar() {
                 {me?.name || "Unknown"}
               </p>
               <p className="text-xs text-muted-foreground truncate">
-                {roleDisplayLabel(me?.role)}
+                {roleDisplayLabel(roles.includes("SUPER_ADMIN") ? "SUPER_ADMIN" : me?.role)}
               </p>
             </div>
           </div>

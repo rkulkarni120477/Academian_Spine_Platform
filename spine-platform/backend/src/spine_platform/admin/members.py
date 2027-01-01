@@ -13,7 +13,7 @@ import uuid
 
 import sqlalchemy as sa
 
-from spine_platform.auth.database import TENANT_ROLES, primary_role
+from spine_platform.auth.database import ASSIGNABLE_ROLES, primary_role
 from spine_platform.auth.local import hash_password
 from spine_platform.db.session import TenantContext, TenantSession
 
@@ -36,9 +36,9 @@ class AdminError(Exception):
 
 
 def _validate_roles(roles) -> list[str]:
-    if not isinstance(roles, list) or not roles or any(role not in TENANT_ROLES for role in roles):
+    if not isinstance(roles, list) or not roles or any(role not in ASSIGNABLE_ROLES for role in roles):
         raise AdminError(422, "INVALID_ROLE", "Roles must be ADMIN, CREATOR, SME_REVIEWER or VIEWER")
-    return sorted(set(roles), key=TENANT_ROLES.index)
+    return sorted(set(roles), key=ASSIGNABLE_ROLES.index)
 
 
 def _validate_password(password) -> str:

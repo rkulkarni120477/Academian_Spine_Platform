@@ -28,8 +28,10 @@ PROVIDER_ENV = "SPINE_AUTH_PROVIDER"
 PROVIDERS = ("database", "cognito")
 TOKEN_TTL_SECONDS = 8 * 3600
 # Highest privilege first. tenant_memberships.role keeps the primary (first) role.
-TENANT_ROLES = ("ADMIN", "CREATOR", "SME_REVIEWER", "VIEWER")
-# Super administrators administer every tenant. They get no content capabilities.
+# SUPER_ADMIN is derived from platform_roles in every tenant; it is never assigned inside a tenant.
+TENANT_ROLES = ("SUPER_ADMIN", "ADMIN", "CREATOR", "SME_REVIEWER", "VIEWER")
+ASSIGNABLE_ROLES = ("ADMIN", "CREATOR", "SME_REVIEWER", "VIEWER")
+# A super administrator administers every tenant. Holding SUPER_ADMIN grants no content capability.
 PLATFORM_CAPABILITIES = frozenset(
     {"admin.users.read", "admin.users.manage", "admin.platform.read"}
 )
@@ -57,7 +59,7 @@ def capabilities_for(roles, is_platform_admin: bool) -> frozenset[str]:
     capabilities: set[str] = set()
     for role in roles:
         capabilities |= system_capabilities(role)
-    if is_platform_admin:
+    if is_platform_admin or "SUPER_ADMIN" in roles:
         capabilities |= PLATFORM_CAPABILITIES
     return frozenset(capabilities)
 
@@ -184,7 +186,7 @@ class DatabaseAuthenticator:
             tenant_slug=tenant.slug,
             name=user.name,
             email=user.email,
-            role=primary_role(tenant.roles) or "PLATFORM_ADMIN",
+            role=primary_role(tenant.roles) or "SUPER_ADMIN",
             capabilities=capabilities_for(tenant.roles, user.is_platform_admin),
             roles=tenant.roles,
             is_platform_admin=user.is_platform_admin,

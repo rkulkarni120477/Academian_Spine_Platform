@@ -67,6 +67,7 @@ CREATE POLICY identity_function_tenants ON tenants TO spine_schema_owner
 GRANT SELECT, INSERT, UPDATE, DELETE ON tenant_user_roles TO spine_api;
 
 -- Login: one row per active tenant the user may enter (or one row with NULL tenant columns).
+-- A platform super administrator may enter every active tenant, and holds the SUPER_ADMIN role in each.
 CREATE OR REPLACE FUNCTION identity_login_lookup(p_email text)
 RETURNS TABLE(
   user_id uuid, email text, name text, cognito_sub text, password_hash text,
@@ -83,7 +84,9 @@ BEGIN
          CASE WHEN t.id IS NULL THEN NULL ELSE COALESCE(
            (SELECT array_agg(r.role::text ORDER BY r.role)
               FROM public.tenant_user_roles r
-             WHERE r.tenant_id = t.id AND r.user_id = u.id), '{}'::text[]) END
+             WHERE r.tenant_id = t.id AND r.user_id = u.id), '{}'::text[])
+           || CASE WHEN p.user_id IS NOT NULL THEN ARRAY['SUPER_ADMIN']::text[] ELSE '{}'::text[] END
+         END
   FROM public.users u
   JOIN public.local_credentials c ON c.user_id = u.id
   LEFT JOIN public.platform_roles p ON p.user_id = u.id
@@ -117,6 +120,7 @@ BEGIN
          COALESCE((SELECT array_agg(r.role::text ORDER BY r.role)
                      FROM public.tenant_user_roles r
                     WHERE r.tenant_id = t.id AND r.user_id = u.id), '{}'::text[])
+           || CASE WHEN p.user_id IS NOT NULL THEN ARRAY['SUPER_ADMIN']::text[] ELSE '{}'::text[] END
   FROM public.identity_sessions s
   JOIN public.users u ON u.id = s.user_id AND u.is_active
   LEFT JOIN public.platform_roles p ON p.user_id = u.id

@@ -16,6 +16,9 @@ export interface MeResponse {
   email: string;
   name: string;
   role: Role;
+  /** Every tenant role held in the current tenant, highest first. SUPER_ADMIN for a super administrator. */
+  roles?: string[];
+  is_platform_admin?: boolean;
   is_active: boolean;
 }
 
