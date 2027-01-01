@@ -11,6 +11,7 @@ from sqlalchemy.engine import Engine
 from spine_platform.agents import alignment_apply
 from spine_platform.db.session import TenantContext, TenantSession
 from spine_platform.enrichment import apply as enrichment_apply
+from spine_platform.mcp import writes as mcp_writes
 from spine_platform.spines.core import CoreActor, CoreError
 
 
@@ -28,6 +29,8 @@ def apply_approved(
         raise CoreError(404, "NOT_FOUND", "not found")
     if action == enrichment_apply.PROPOSAL_ACTION:
         return enrichment_apply.apply_enrichment(api_engine, human_engine, actor, proposal_id)
+    if action == mcp_writes.ACTION:
+        return mcp_writes.apply_update(api_engine, human_engine, actor, proposal_id)
     if action == alignment_apply.PROPOSAL_ACTION:
         return alignment_apply.apply_alignment(api_engine, human_engine, actor, proposal_id)
     raise CoreError(409, "NOT_APPLICABLE", "this action has no apply step")

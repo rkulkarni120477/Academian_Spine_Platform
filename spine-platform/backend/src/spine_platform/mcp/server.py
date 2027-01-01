@@ -18,7 +18,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from sqlalchemy.engine import Engine
 from starlette.responses import JSONResponse
 
-from spine_platform.mcp import reads, unpack
+from spine_platform.mcp import reads, unpack, writes
 from spine_platform.spines.core import CoreActor, CoreError
 
 # Same 32 MiB body limit as the reference: a confirmed batch can be larger than the SDK default.
@@ -196,6 +196,22 @@ def build_mcp(authenticate: Authenticate) -> tuple[MCPAuthMiddleware, Any]:
         return _run(
             lambda engine, actor: unpack.abort_session(
                 engine, actor, _uuid(session_id, "session_id")
+            )
+        )
+
+    @server.tool(
+        description=(
+            "Propose an overwrite of existing rows (draft versions only). Every row needs its id "
+            "and all national fields. Nothing is written until a human approves the exact change. "
+            "Pass expected_revision from the read."
+        )
+    )
+    def update_rows(
+        spine_id: str, expected_revision: int, rows: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        return _run(
+            lambda engine, actor: writes.propose_update_rows(
+                engine, actor, _uuid(spine_id, "spine_id"), expected_revision, rows
             )
         )
 

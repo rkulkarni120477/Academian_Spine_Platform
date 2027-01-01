@@ -10,9 +10,7 @@ down_revision = "0023_agent_checkpoints"
 
 
 def upgrade():
-    op.execute(
-        "ALTER TABLE agent_checkpoint_writes DROP CONSTRAINT fk_agent_checkpoint_writes"
-    )
+    op.execute("ALTER TABLE agent_checkpoint_writes DROP CONSTRAINT fk_agent_checkpoint_writes")
 
 
 def downgrade():

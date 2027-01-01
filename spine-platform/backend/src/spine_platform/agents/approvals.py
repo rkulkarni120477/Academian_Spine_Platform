@@ -126,6 +126,10 @@ def approve_proposal(
             raise CoreError(404, "NOT_FOUND", "not found")
         if not _owns_or_admin(session, actor, (row["change"] or {}).get("spine_id")):
             raise CoreError(403, "FORBIDDEN", "forbidden")
+        if row["action"] == "MCP_WRITE" and (row["change"] or {}).get("requested_by") == str(
+            actor.user_id
+        ):
+            raise CoreError(403, "SELF_APPROVAL", "the requester cannot approve their own change")
     if _status(row) != "PENDING":
         raise CoreError(409, "CONFLICT", "proposal is not pending approval")
     try:

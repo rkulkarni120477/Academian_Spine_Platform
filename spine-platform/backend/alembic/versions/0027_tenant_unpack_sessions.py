@@ -1,4 +1,7 @@
-"""MCP unpack cursor table (Phase G). Tenant-scoped; the legacy spine_unpack_sessions table is kept as is."""
+"""MCP unpack cursor table (Phase G).
+
+Tenant-scoped. The legacy spine_unpack_sessions table is kept as is.
+"""
 
 from importlib.resources import files
 

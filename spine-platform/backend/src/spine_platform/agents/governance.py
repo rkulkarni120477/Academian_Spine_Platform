@@ -23,7 +23,14 @@ from sqlalchemy.engine import Engine
 from spine_platform.db.session import TenantContext, TenantSession
 
 ACTIONS = frozenset(
-    {"GENERATE_VERSION", "UPDATE_ROWS", "DELETE_SOURCE", "ALIGN_CATALOGUE", "NORMALIZE_USMO"}
+    {
+        "GENERATE_VERSION",
+        "UPDATE_ROWS",
+        "DELETE_SOURCE",
+        "ALIGN_CATALOGUE",
+        "NORMALIZE_USMO",
+        "MCP_WRITE",
+    }
 )
 EXECUTED_AUDIT_ACTION = "PROPOSAL_EXECUTED"
 

@@ -8,7 +8,10 @@ import uuid
 
 import sqlalchemy as sa
 from fastapi.testclient import TestClient
-from test_mcp_reads import _call
+from test_mcp_reads import (
+    _call,
+    current_versions,  # noqa: F401 - fixture
+)
 from test_spine_core_api import (  # noqa: F401 - api is a fixture
     CREATOR,
     DRAFT_SPINE,
@@ -20,7 +23,6 @@ from test_spine_core_api import (  # noqa: F401 - api is a fixture
     VIEWER,
     api,
 )
-from test_mcp_reads import current_versions  # noqa: F401 - fixture
 
 from spine_platform.main import create_app
 
