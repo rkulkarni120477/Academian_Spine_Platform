@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from fastapi.testclient import TestClient
 from test_tenancy import runtime
 
-from spine_platform.auth.local import issue_token
+from db_sessions import session_token
 from spine_platform.export.national import NATIONAL_FIELDS, NATIONAL_HEADER
 from spine_platform.main import create_app
 
@@ -33,8 +33,12 @@ ROW_VALUES = {name: f"v-{name}" for name in NATIONAL_FIELDS}
 ROW_VALUES["suggested_instr_hours"] = 12
 
 
+_OWNER: dict = {}
+
+
 @pytest.fixture
 def api(database, monkeypatch):
+    _OWNER["engine"] = database
     with database.begin() as c:
         c.execute(sa.text("SET LOCAL session_replication_role = replica"))
         for tenant, slug in [(TENANT_A, "alpha"), (TENANT_B, "beta")]:
@@ -108,7 +112,7 @@ def api(database, monkeypatch):
 
 
 def headers(user, tenant):
-    token, _ = issue_token(subject=str(user), tenant_ids=[tenant], secret=SECRET)
+    token = session_token(_OWNER["engine"], user, None)
     return {"Authorization": f"Bearer {token}", "X-Tenant-Id": str(tenant)}
 
 
@@ -200,7 +204,7 @@ def test_tenant_b_cannot_read_tenant_a_spines_or_rows(api):
 
 def test_token_for_tenant_a_cannot_be_used_against_tenant_b(api):
     client = TestClient(create_app())
-    token, _ = issue_token(subject=str(CREATOR), tenant_ids=[TENANT_A], secret=SECRET)
+    token = session_token(_OWNER["engine"], CREATOR, TENANT_A)
     response = client.get(
         "/api/v1/spines", headers={"Authorization": f"Bearer {token}", "X-Tenant-Id": str(TENANT_B)}
     )

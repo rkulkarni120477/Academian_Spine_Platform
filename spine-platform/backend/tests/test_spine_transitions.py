@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from fastapi.testclient import TestClient
 from test_tenancy import runtime
 
-from spine_platform.auth.local import issue_token
+from db_sessions import session_token
 from spine_platform.export.national import NATIONAL_FIELDS
 from spine_platform.main import create_app
 
@@ -47,8 +47,12 @@ GOOD_ROW = {
 }
 
 
+_OWNER: dict = {}
+
+
 @pytest.fixture
 def world(database, monkeypatch):
+    _OWNER["engine"] = database
     with database.begin() as c:
         c.execute(sa.text("SET LOCAL session_replication_role = replica"))
         for tenant, slug in [(TENANT_A, "alpha"), (TENANT_B, "beta")]:
@@ -124,7 +128,7 @@ def world(database, monkeypatch):
 
 
 def auth(user, tenant):
-    token, _ = issue_token(subject=str(user), tenant_ids=[tenant], secret=SECRET)
+    token = session_token(_OWNER["engine"], user, None)
     return {"Authorization": f"Bearer {token}", "X-Tenant-Id": str(tenant)}
 
 

@@ -61,8 +61,8 @@ const ALL_NAV_ITEMS: NavItem[] = [
     icon: Globe,
   },
   {
-    label: "Users",
-    href: "/admin/users",
+    label: "Administration",
+    href: "/admin/",
     icon: Users,
     roles: ["ADMIN"],
   },
@@ -121,6 +121,7 @@ const PORTED_NAV_HREFS = new Set([
   "/library",
   "/reviews",
   "/spines?status=PUBLISHED",
+  "/admin/",
 ]);
 const NAV_ITEMS: NavItem[] = ALL_NAV_ITEMS.filter((item) =>
   PORTED_NAV_HREFS.has(item.href),
@@ -237,7 +238,8 @@ export function Sidebar() {
                 !item.hidden &&
                 (!item.roles ||
                   item.roles.some((r) => roles.includes(r)) ||
-                  (roles.includes("SUPER_ADMIN") && item.roles.includes("ADMIN"))),
+                  (roles.includes("SUPER_ADMIN") &&
+                    item.roles.includes("ADMIN"))),
             ).map((item) => {
               const Icon = item.icon;
               const active = item.href === activeHref;
@@ -292,7 +294,9 @@ export function Sidebar() {
                 {me?.name || "Unknown"}
               </p>
               <p className="text-xs text-muted-foreground truncate">
-                {roleDisplayLabel(roles.includes("SUPER_ADMIN") ? "SUPER_ADMIN" : me?.role)}
+                {roleDisplayLabel(
+                  roles.includes("SUPER_ADMIN") ? "SUPER_ADMIN" : me?.role,
+                )}
               </p>
             </div>
           </div>

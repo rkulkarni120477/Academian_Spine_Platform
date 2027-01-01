@@ -94,7 +94,7 @@ export function roleDisplayLabel(
   role: UserRole | string | null | undefined,
 ): string {
   if (role === "SUPER_ADMIN") return "Super Administrator";
-  if (role === "ADMIN") return "Product Admin";
+  if (role === "ADMIN") return "Tenant Administrator";
   if (role === "SME_REVIEWER") return "SME Reviewer";
   if (role === "CREATOR") return "Creator";
   if (role === "VIEWER") return "Viewer";

@@ -113,7 +113,7 @@ def list_members(engine, actor) -> list[dict]:
             "name": row["name"],
             "is_active": row["is_active"],
             "primary_role": row["primary_role"],
-            "roles": [role for role in TENANT_ROLES if role in row["roles"]],
+            "roles": [role for role in ASSIGNABLE_ROLES if role in row["roles"]],
         }
         for row in rows
     ]
