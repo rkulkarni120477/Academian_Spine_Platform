@@ -167,8 +167,36 @@ def submit_for_review(
         if not report.passed:
             raise _conflict("mechanical validation must pass before submission")
         _set_status(session, spine_id, version_id, version["status"], "IN_REVIEW")
+        _ensure_sme_review(session, actor, spine_id, version_id, spine["assigned_sme_id"])
         _audit(session, actor, spine_id, version_id, "submit_for_review")
     return {"id": version_id, "status": "IN_REVIEW"}
+
+
+def _ensure_sme_review(session, actor: CoreActor, spine_id, version_id, sme_id) -> None:
+    """Reference rule: submit creates one PENDING SME review. Resubmit after changes reuses it."""
+    pending = session.execute(
+        sa.text(
+            "SELECT 1 FROM reviews WHERE version_id = :v AND review_type = 'SME' "
+            "AND status = 'PENDING' FOR UPDATE"
+        ),
+        {"v": version_id},
+    ).first()
+    if pending is not None:
+        return
+    session.execute(
+        sa.text(
+            "INSERT INTO reviews (id, tenant_id, spine_id, version_id, reviewer_id, status, "
+            "review_type, submitted_at) VALUES (:id, :tenant, :spine, :version, :reviewer, "
+            "CAST('PENDING' AS review_status), CAST('SME' AS review_type), now())"
+        ),
+        {
+            "id": uuid.uuid4(),
+            "tenant": actor.tenant_id,
+            "spine": spine_id,
+            "version": version_id,
+            "reviewer": sme_id,
+        },
+    )
 
 
 def request_changes(

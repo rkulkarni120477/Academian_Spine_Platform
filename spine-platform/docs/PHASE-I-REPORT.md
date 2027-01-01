@@ -19,15 +19,18 @@ before production sign-off.
   Lambda retirement gates, operational prerequisites, open questions. Not executed.
 - `docs/PHASE-I-REPORT.md`: this report.
 
-## Not closed
+## Phase H status
 
-Phase I exit depends on Phase H exit items that are still open: a browser check of the
-ported pages, and role and tenant-switch frontend tests. Until those are done, Phase H is not
-closed, and the cutover plan's precondition 6 is not met.
+Phase H is closed with one exception: tenant switching is not browser-verified (see
+`docs/PHASE-H-REPORT.md`). The browser check of login, roles, lists and sign-out passed.
 
-Other open items are in `docs/DECISIONS-LOG.md` and in section 1 of the cutover plan. The
-runtime services (ALB, API Gateway, ECS, RDS, Cognito, S3, CloudFront, SQS) are not built, so
-the cutover cannot be run yet.
+## Status
+
+Phase I deliverables are complete: regression, parity, secret scan, invariant tests, and the
+cutover plan. Cutover precondition 6 (Phase H exit, including tenant switching) is met except
+for the tenant-switch browser check, recorded as an exception in `docs/PHASE-H-REPORT.md`.
+Running the cutover still needs the runtime services (section 1 of the cutover plan) and
+separate approval.
 
 ## Deviations
 

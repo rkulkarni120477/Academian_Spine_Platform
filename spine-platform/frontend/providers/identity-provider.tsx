@@ -9,7 +9,7 @@
 import {
   createContext,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   type ReactNode,
@@ -41,11 +41,13 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const authRef = useRef({ token: auth.token, tenant: auth.tenant });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     authRef.current = { token: auth.token, tenant: auth.tenant };
   }, [auth.token, auth.tenant]);
 
-  useEffect(() => {
+  // Layout effect: child queries start in passive effects, so the bearer token must be
+  // in place before they run. A passive effect here sent the first request unauthenticated.
+  useLayoutEffect(() => {
     setIdentityProvider({
       getIdentityHeader: (): Record<string, string> => {
         const { token, tenant } = authRef.current;

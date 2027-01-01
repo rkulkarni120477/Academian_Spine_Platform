@@ -1,5 +1,6 @@
 import type { ApiErrorBody } from "@/types/api";
 import { UNAUTHORIZED_EVENT } from "@/lib/api";
+import { API_BASE_URL } from "@/lib/config";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -50,7 +51,7 @@ export type IdentityProvider = {
   getIdentityHeader: () => Record<string, string>;
 };
 
-const DEFAULT_BASE = "";
+const DEFAULT_BASE = API_BASE_URL;
 
 let identityProvider: IdentityProvider = {
   getIdentityHeader: () => ({}),

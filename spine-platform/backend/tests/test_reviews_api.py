@@ -228,3 +228,21 @@ def test_assigned_reviews_are_private_to_the_reviewer_and_role(api, database):  
     assert other.json() == {"items": []}
     creator = client.get("/api/v1/reviews/assigned", headers=headers(CREATOR, TENANT_A))
     assert creator.status_code == 403
+
+
+def test_submit_creates_one_pending_sme_review_for_the_assigned_reviewer(api, database):  # noqa: F811
+    client = TestClient(create_app())
+    _submit_for_sme(client, SME, database)
+    listed = client.get("/api/v1/reviews/assigned", headers=headers(SME, TENANT_A))
+    assert listed.status_code == 200, listed.text
+    items = listed.json()["items"]
+    assert len(items) == 1
+    assert items[0]["status"] == "PENDING"
+    assert items[0]["review_type"] == "SME"
+    assert items[0]["version_id"] == str(DRAFT_VERSION)
+    assert items[0]["version_status"] == "IN_REVIEW"
+    with database.begin() as c:
+        count = c.execute(
+            sa.text("SELECT count(*) FROM reviews WHERE version_id = :v"), {"v": DRAFT_VERSION}
+        ).scalar_one()
+    assert count == 1

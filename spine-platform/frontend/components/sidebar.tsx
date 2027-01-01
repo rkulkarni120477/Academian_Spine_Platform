@@ -34,7 +34,7 @@ type NavItem = {
   hidden?: boolean;
 };
 
-const NAV_ITEMS: NavItem[] = [
+const ALL_NAV_ITEMS: NavItem[] = [
   { label: "Dashboard", href: "/", icon: LayoutDashboard },
   { label: "Spines", href: "/spines", icon: FileStack },
   {
@@ -111,6 +111,20 @@ const NAV_ITEMS: NavItem[] = [
     roles: ["ADMIN"],
   },
 ];
+
+/**
+ * Only pages ported to the target are shown. Restore an entry here when its page is ported
+ * (Dashboard, Create Spine, the admin pages, and USMO/Catalogs are not ported yet).
+ */
+const PORTED_NAV_HREFS = new Set([
+  "/spines",
+  "/library",
+  "/reviews",
+  "/spines?status=PUBLISHED",
+]);
+const NAV_ITEMS: NavItem[] = ALL_NAV_ITEMS.filter((item) =>
+  PORTED_NAV_HREFS.has(item.href),
+);
 
 /** Path without its trailing slash, so `/spines/` and `/spines` compare equal. */
 function normalizePath(value: string): string {
@@ -283,7 +297,7 @@ export function Sidebar() {
           <button
             type="button"
             onClick={() => void onSignOut()}
-            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="flex w-full items-center gap-2 rounded-md bg-transparent px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
             data-testid="sign-out"
           >
             <LogOut className="h-4 w-4" />

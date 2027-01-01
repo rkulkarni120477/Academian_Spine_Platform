@@ -881,3 +881,10 @@ See `docs/PHASE-G-REPORT.md`. Final full suite 520 passed, 0 failed. Parity 21 p
 - `npm test` runs the existing static-hosting test and then Vitest.
 - **Still open for Phase H exit**: a browser check of the ported pages (login, spine list,
   library, reviews, tenant switch). No browser tool was available in this session.
+
+## Phase H closed (with one exception)
+
+- Browser check run (see `docs/PHASE-H-REPORT.md`). Fixed: API base URL, early unauthenticated
+  requests and hydration mismatch (auth gate in `app-providers.tsx`), sign-out button style.
+- **Exception**: tenant switching is not browser-verified. All seeded accounts have one tenant.
+  Covered by unit tests only. Needs a second tenant membership in the local DB (approval needed).

@@ -42,7 +42,7 @@ import {
 } from "@/components/ui/table";
 import { TableSkeleton } from "@/components/page-skeletons";
 import { SpineStatus } from "@/types/api";
-import { Eye, MoreHorizontal, Pencil, Plus, Search } from "lucide-react";
+import { Eye, MoreHorizontal, Pencil, Search } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 
 const PAGE_SIZE = 20;
@@ -166,15 +166,7 @@ export default function SpinesPageInner() {
         subtitle="Search and filter all career spines."
         breadcrumbs={[{ label: "Spines" }]}
         actions={
-          canCreate && (
-            <div className="flex flex-wrap items-center gap-2">
-              <Button asChild className="gap-2" data-testid="spines-create">
-                <AppLink href="/spines/new">
-                  <Plus className="h-4 w-4" /> Create Spine
-                </AppLink>
-              </Button>
-            </div>
-          )
+          canCreate && <div className="flex flex-wrap items-center gap-2"></div>
         }
       />
 

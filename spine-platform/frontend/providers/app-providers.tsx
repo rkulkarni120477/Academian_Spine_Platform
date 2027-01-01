@@ -1,11 +1,34 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
 import { StaticExportRouteFallback } from "@/components/static-export-fallback";
-import { IdentityProvider } from "@/providers/identity-provider";
+import { IdentityProvider, useIdentity } from "@/providers/identity-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+
+/**
+ * Pages mount only after the stored session is restored. Their data hooks fire while
+ * they mount, so rendering earlier sent unauthenticated requests (401). Anonymous visitors
+ * go to the login page; the login page itself is always rendered.
+ */
+function AuthGate({ children }: { children: ReactNode }) {
+  const { isLoading, isAuthenticated } = useIdentity();
+  const pathname = usePathname();
+  const router = useRouter();
+  const onLogin = pathname.startsWith("/login");
+
+  useEffect(() => {
+    if (!onLogin && !isLoading && !isAuthenticated) {
+      router.replace("/login/");
+    }
+  }, [onLogin, isLoading, isAuthenticated, router]);
+
+  if (onLogin) return <>{children}</>;
+  if (!isAuthenticated) return null;
+  return <>{children}</>;
+}
 
 export function AppProviders({ children }: { children: ReactNode }) {
   const [client] = useState(
@@ -25,7 +48,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
     <QueryClientProvider client={client}>
       <IdentityProvider>
         <TooltipProvider>
-          <StaticExportRouteFallback>{children}</StaticExportRouteFallback>
+          <AuthGate>
+            <StaticExportRouteFallback>{children}</StaticExportRouteFallback>
+          </AuthGate>
           <Toaster richColors closeButton position="top-right" />
         </TooltipProvider>
       </IdentityProvider>
