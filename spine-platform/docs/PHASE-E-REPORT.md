@@ -39,3 +39,20 @@ The CSV matches the Phase A goldens byte for byte.
 Not ported: XLSX (needs the Self_Check sheet), K-12 and non-legacy profiles, CRE/USMO workbook,
 S3 persistence and presigned URLs, and the other reference spine routes (create, list, edit,
 generation, review, etc.).
+
+## Closure
+
+**Status: closed.** Phase E is complete, with the items below recorded in DECISIONS-LOG.md.
+
+- **Route ports and services:** spines, library, generation, reviews, approvals, exports (national CSV/XLSX and CRE 233-column), crawl and evidence, USMO, taxonomy, catalogues and alignments, K-12 generation, enrichment, and the disabled crosswalk.
+- **Worker:** PostgreSQL queue with leases and retries. Dispatch for generation, K-12, enrichment, and crawl. Bedrock provider from the environment, failing closed when unset.
+- **Approved enrichment apply:** through `POST /api/v1/approvals/{id}/apply`, using the human approver role, guarded by migrations 0021 and 0022.
+- **Parity:** the 21 parity tests pass against the reference oracle. This includes the national XLSX golden, which is current. The earlier "stale golden" note was caused by missing reference dependencies in this environment, not a stale golden.
+- **Full backend suite:** 434 passed, 0 failed.
+- **Invariant tests:** `tests/test_invariants.py` covers INV-1 to INV-9. INV-3, INV-6 and INV-8 are covered together with existing tests (`test_enrichment.py`, `test_enrichment_apply.py`, `infra/tests/test_network.py`).
+
+**Deviations and open items carried forward:**
+- Revision is not bumped on enrichment apply (DECISIONS-LOG slice 17).
+- K-12 ownership: CREATOR must own the spine (user decision).
+- MCP is Phase G.
+- LangSmith tracing is on hold.
