@@ -23,13 +23,14 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from spine_platform.agents import apply as spine_apply
 from spine_platform.agents import approvals as spine_approvals
 from spine_platform.auth.config import AuthConfig
-from spine_platform.auth.local import (
-    LocalConfig,
-    LocalTokenVerifier,
-    hash_password,
-    issue_token,
-    local_enabled,
-    verify_password,
+from spine_platform.admin import members as spine_members
+from spine_platform.admin.members import AdminError
+from spine_platform.auth import database as spine_identity
+from spine_platform.auth.database import (
+    TENANT_ROLES,
+    DatabaseAuthenticator,
+    database_enabled,
+    primary_role,
 )
 from spine_platform.auth.permissions import KNOWN
 from spine_platform.auth.service import AuthService, TenantDenied
@@ -83,7 +84,6 @@ def fail(code, message, http_status):
 
 LOCAL_LOGIN_PATH = "/api/v1/auth/local/login"
 LOCAL_TENANTS_PATH = "/api/v1/auth/local/tenants"
-_DUMMY_HASH = hash_password("not-a-real-password")
 
 
 def local_engine(request):
@@ -97,17 +97,12 @@ def local_engine(request):
 
 
 def auth_service(request):
-    if local_enabled(os.environ):
+    if database_enabled(os.environ):
         with request.app.state.auth_lock:
             if request.app.state.auth_service is None:
-                config = LocalConfig(
-                    api_host=os.environ.get("SPINE_LOCAL_API_HOST", "127.0.0.1:8000").lower()
-                )
-                verifier = LocalTokenVerifier(os.environ["SPINE_LOCAL_AUTH_SECRET"])
-                request.app.state.auth_service = AuthService(
-                    config, verifier, local_engine(request)
-                )
+                request.app.state.auth_service = DatabaseAuthenticator(local_engine(request))
             return request.app.state.auth_service
+    # Cognito path: used only when SPINE_AUTH_PROVIDER=cognito (production, once enabled).
     with request.app.state.auth_lock:
         if request.app.state.auth_service is None:
             config = AuthConfig.from_environment()
@@ -117,6 +112,92 @@ def auth_service(request):
             request.app.state.auth_service = AuthService(config, TokenVerifier(config), engine)
             request.app.state.owns_auth_engine = True
         return request.app.state.auth_service
+
+
+async def _json_body(request: Request) -> dict:
+    try:
+        body = json.loads(await request.body())
+    except (ValueError, UnicodeDecodeError):
+        fail("INVALID_REQUEST", "Request body must be JSON", 422)
+    if not isinstance(body, dict):
+        fail("INVALID_REQUEST", "Request body must be a JSON object", 422)
+    return body
+
+
+def _member_id(request: Request) -> uuid.UUID:
+    try:
+        return uuid.UUID(request.path_params["user_id"])
+    except (ValueError, KeyError):
+        fail("INVALID_REQUEST", "user_id must be a UUID", 422)
+
+
+async def _run_admin(function, *args, **kwargs):
+    try:
+        return await run_in_threadpool(function, *args, **kwargs)
+    except AdminError as exc:
+        fail(exc.code, exc.message, exc.status)
+
+
+@protected("admin.users.read")
+async def admin_list_members(request: Request):
+    items = await run_in_threadpool(
+        spine_members.list_members, auth_service(request).engine, request.state.actor
+    )
+    return {"items": items}
+
+
+@protected("admin.users.manage")
+async def admin_create_member(request: Request):
+    body = await _json_body(request)
+    user_id = await _run_admin(
+        spine_members.create_member,
+        auth_service(request).engine,
+        request.state.actor,
+        email=body.get("email"),
+        name=body.get("name"),
+        password=body.get("password"),
+        roles=body.get("roles"),
+    )
+    return {"user_id": user_id}
+
+
+@protected("admin.users.manage")
+async def admin_set_member_roles(request: Request):
+    body = await _json_body(request)
+    await _run_admin(
+        spine_members.set_roles,
+        auth_service(request).engine,
+        request.state.actor,
+        _member_id(request),
+        body.get("roles"),
+    )
+    return {"status": "ok"}
+
+
+@protected("admin.users.manage")
+async def admin_set_member_active(request: Request):
+    body = await _json_body(request)
+    await _run_admin(
+        spine_members.set_active,
+        auth_service(request).engine,
+        request.state.actor,
+        _member_id(request),
+        body.get("active"),
+    )
+    return {"status": "ok"}
+
+
+@protected("admin.users.manage")
+async def admin_set_member_password(request: Request):
+    body = await _json_body(request)
+    await _run_admin(
+        spine_members.set_password,
+        auth_service(request).engine,
+        request.state.actor,
+        _member_id(request),
+        body.get("password"),
+    )
+    return {"status": "ok"}
 
 
 async def health() -> dict[str, str]:
@@ -178,6 +259,8 @@ def me(request: Request):
         "email": actor.email,
         "name": actor.name,
         "role": actor.role,
+        "roles": [role for role in TENANT_ROLES if role in actor.roles],
+        "is_platform_admin": actor.is_platform_admin,
         "is_active": True,
     }
 
@@ -206,6 +289,7 @@ def export_spine_national(request: Request, spine_id: uuid.UUID, format: str = Q
                 user_id=uuid.UUID(str(actor.user_id)),
                 tenant_id=uuid.UUID(str(actor.tenant_id)),
                 role=actor.role,
+                roles=actor.roles,
             ),
             spine_id,
         )
@@ -232,6 +316,7 @@ def _core_actor(request: Request) -> CoreActor:
         user_id=uuid.UUID(str(actor.user_id)),
         tenant_id=uuid.UUID(str(actor.tenant_id)),
         role=actor.role,
+        roles=actor.roles,
     )
 
 
@@ -1094,44 +1179,30 @@ def publish_route(request: Request, spine_id: uuid.UUID, version_id: uuid.UUID):
 
 
 def _login_sync(engine, email: str, password: str, tenant_slug: str | None = None) -> dict:
-    with engine.begin() as connection:
-        rows = (
-            connection.execute(
-                sa.text("SELECT * FROM local_login_memberships(:email)"), {"email": email}
-            )
-            .mappings()
-            .all()
-        )
-    if not rows:
-        verify_password(password, _DUMMY_HASH)  # equalise timing for unknown accounts
+    user = spine_identity.login(engine, email, password)
+    if user is None:
         fail("INVALID_CREDENTIALS", "Email or password is incorrect", 401)
-    if not verify_password(password, rows[0]["password_hash"]):
+    tenants = [t for t in user.tenants if tenant_slug is None or t.slug == tenant_slug]
+    if tenant_slug is not None and not tenants:
+        # Same answer as a wrong password: the sign-in page must not reveal tenant membership.
         fail("INVALID_CREDENTIALS", "Email or password is incorrect", 401)
-    if tenant_slug is not None:
-        # Tenant-scoped login: the token carries only the tenant the sign-in page was opened for.
-        # A wrong or inactive tenant gets the same answer as a wrong password.
-        rows = [row for row in rows if row["tenant_slug"] == tenant_slug]
-        if not rows:
-            fail("INVALID_CREDENTIALS", "Email or password is incorrect", 401)
-    tenants = [
-        {
-            "id": str(row["tenant_id"]),
-            "slug": row["tenant_slug"],
-            "name": row["tenant_name"],
-            "role": row["role"],
-        }
-        for row in rows
-    ]
-    token, _family = issue_token(
-        subject=rows[0]["cognito_sub"],
-        tenant_ids=[row["tenant_id"] for row in rows],
-        secret=os.environ["SPINE_LOCAL_AUTH_SECRET"],
-    )
+    token = spine_identity.new_token()
+    scope = tenants[0].tenant_id if tenant_slug is not None and tenants else None
+    spine_identity.open_session(engine, user.user_id, token, tenant_scope=scope)
     return {
         "access_token": token,
         "token_type": "Bearer",
-        "expires_in": 3600,
-        "tenants": tenants,
+        "expires_in": spine_identity.TOKEN_TTL_SECONDS,
+        "tenants": [
+            {
+                "id": str(t.tenant_id),
+                "slug": t.slug,
+                "name": t.name,
+                "role": primary_role(t.roles) or "PLATFORM_ADMIN",
+                "roles": [role for role in TENANT_ROLES if role in t.roles],
+            }
+            for t in tenants
+        ],
     }
 
 
@@ -1143,7 +1214,7 @@ def _tenant_directory_sync(engine) -> list[dict]:
 
 async def local_tenant_directory(request: Request):
     """Active tenants (slug and name only) for the local landing page. Local mode only."""
-    if not local_enabled(os.environ):
+    if not database_enabled(os.environ):
         raise HTTPException(status_code=404, detail="Not found")
     tenants = await run_in_threadpool(_tenant_directory_sync, local_engine(request))
     return Response(
@@ -1155,7 +1226,7 @@ async def local_tenant_directory(request: Request):
 
 async def local_login(request: Request):
     """Local development password login. Refused unless SPINE_ENV=local with a local secret."""
-    if not local_enabled(os.environ):
+    if not database_enabled(os.environ):
         raise HTTPException(status_code=404, detail="Not found")
     try:
         body = json.loads(await request.body())
@@ -1231,6 +1302,7 @@ def _mcp_authenticate(application):
             user_id=uuid.UUID(str(actor.user_id)),
             tenant_id=uuid.UUID(str(actor.tenant_id)),
             role=actor.role,
+            roles=actor.roles,
         )
         return MCPContext(engine=service.engine, actor=core_actor)
 
@@ -1274,7 +1346,7 @@ def create_app(*, service=None) -> FastAPI:
     application.state.human_engine = None
     mcp_app, mcp_sessions = build_mcp(_mcp_authenticate(application))
     application.mount("/mcp", mcp_app)
-    if local_enabled(os.environ):
+    if database_enabled(os.environ):
         application.add_middleware(
             CORSMiddleware,
             allow_origins=["http://127.0.0.1:3000", "http://localhost:3000"],
@@ -1285,6 +1357,17 @@ def create_app(*, service=None) -> FastAPI:
     application.add_api_route("/health", health, methods=["GET"])
     application.add_api_route(LOCAL_LOGIN_PATH, local_login, methods=["POST"])
     application.add_api_route(LOCAL_TENANTS_PATH, local_tenant_directory, methods=["GET"])
+    application.add_api_route("/api/v1/admin/users", admin_list_members, methods=["GET"])
+    application.add_api_route("/api/v1/admin/users", admin_create_member, methods=["POST"])
+    application.add_api_route(
+        "/api/v1/admin/users/{user_id}/roles", admin_set_member_roles, methods=["PUT"]
+    )
+    application.add_api_route(
+        "/api/v1/admin/users/{user_id}/active", admin_set_member_active, methods=["POST"]
+    )
+    application.add_api_route(
+        "/api/v1/admin/users/{user_id}/password", admin_set_member_password, methods=["POST"]
+    )
     application.add_api_route("/api/v1/me", me, methods=["GET"])
     application.add_api_route("/api/v1/auth/logout", logout, methods=["POST"])
     application.add_api_route(

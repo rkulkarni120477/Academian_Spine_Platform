@@ -158,7 +158,7 @@ def request_k12(
     engine: Engine, actor: CoreActor, spine_id: uuid.UUID, inputs: Mapping[str, Any]
 ) -> dict[str, Any]:
     """Queue one K-12 generation run. Writers only; no model call happens here."""
-    if actor.role not in _WRITER_ROLES:
+    if not actor.roles.intersection(_WRITER_ROLES):
         raise CoreError(403, "FORBIDDEN", "forbidden")
     spine_library.require_spine_writer(engine, actor, spine_id)
     clean = normalise_inputs(inputs)
@@ -183,7 +183,7 @@ def read_k12_job(engine: Engine, actor: CoreActor, job_id: uuid.UUID) -> dict[st
     if job is None or job["kind"] != JOB_KIND:
         raise CoreError(404, "NOT_FOUND", "not found")
     requested_by = (job["payload"] or {}).get("requested_by")
-    if requested_by != str(actor.user_id) and actor.role != "ADMIN":
+    if requested_by != str(actor.user_id) and "ADMIN" not in actor.roles:
         raise CoreError(404, "NOT_FOUND", "not found")
     return {
         "job_id": str(job["id"]),

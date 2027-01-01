@@ -27,7 +27,7 @@ def _session(engine: Engine, actor: CoreActor) -> TenantSession:
 
 
 def _require_admin(actor: CoreActor) -> None:
-    if actor.role != "ADMIN":
+    if "ADMIN" not in actor.roles:
         raise CoreError(403, "FORBIDDEN", "forbidden")
 
 
@@ -154,7 +154,7 @@ def activate_version(engine: Engine, actor: CoreActor, version_id: uuid.UUID) ->
 
 
 def list_versions(engine: Engine, actor: CoreActor) -> list[dict[str, Any]]:
-    if actor.role not in READER_ROLES:
+    if not actor.roles.intersection(READER_ROLES):
         raise CoreError(403, "FORBIDDEN", "forbidden")
     with _session(engine, actor) as session, session.begin():
         rows = session.execute(

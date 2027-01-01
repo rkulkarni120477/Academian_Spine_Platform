@@ -39,16 +39,21 @@ class Actor:
     user_id: uuid.UUID
     tenant_id: uuid.UUID
     role: str
+    roles: frozenset[str] = None
+
+    def __post_init__(self):
+        if self.roles is None:
+            object.__setattr__(self, "roles", frozenset({self.role}))
 
 
 def can_read_spine(session, actor: Actor, spine: dict) -> bool:
-    if actor.role == "ADMIN":
+    if "ADMIN" in actor.roles:
         return True
-    if actor.role == "VIEWER":
+    if "VIEWER" in actor.roles:
         return spine["status"] == "PUBLISHED"
-    if actor.role == "CREATOR":
+    if "CREATOR" in actor.roles:
         return spine["created_by"] == actor.user_id
-    if actor.role == "SME_REVIEWER":
+    if "SME_REVIEWER" in actor.roles:
         if spine["status"] == "DRAFT":
             return False
         if spine["assigned_sme_id"] == actor.user_id:

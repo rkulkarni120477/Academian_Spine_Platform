@@ -30,9 +30,9 @@ def _session(engine: Engine, actor: CoreActor) -> TenantSession:
 
 
 def list_review_queue(engine: Engine, actor: CoreActor) -> list[dict[str, Any]]:
-    if actor.role not in {"SME_REVIEWER", "ADMIN"}:
+    if not actor.roles.intersection({"SME_REVIEWER", "ADMIN"}):
         raise CoreError(403, "FORBIDDEN", "forbidden")
-    scope_clause = " AND sp.assigned_sme_id = :user" if actor.role == "SME_REVIEWER" else ""
+    scope_clause = " AND sp.assigned_sme_id = :user" if "SME_REVIEWER" in actor.roles else ""
     with _session(engine, actor) as session, session.begin():
         rows = (
             session.execute(
@@ -67,9 +67,9 @@ def list_directory_users(
     role: str | None = None,
     include_inactive: bool = False,
 ) -> list[dict[str, Any]]:
-    if actor.role not in DIRECTORY_ROLES:
+    if not actor.roles.intersection(DIRECTORY_ROLES):
         raise CoreError(403, "FORBIDDEN", "forbidden")
-    if include_inactive and actor.role != "ADMIN":
+    if include_inactive and "ADMIN" not in actor.roles:
         raise CoreError(403, "FORBIDDEN", "include_inactive requires ADMIN")
     if role is not None and role not in DIRECTORY_ROLE_NAMES:
         raise CoreError(422, "INVALID_INPUT", "unknown role")
@@ -104,7 +104,7 @@ def list_assigned_reviews(engine: Engine, actor: CoreActor) -> dict[str, Any]:
 
     Returns the reference ReviewListResponse envelope. Only SME_REVIEWER may call it.
     """
-    if actor.role != "SME_REVIEWER":
+    if "SME_REVIEWER" not in actor.roles:
         raise CoreError(403, "FORBIDDEN", "Only SME_REVIEWER may list assigned reviews")
     with _session(engine, actor) as session, session.begin():
         rows = (

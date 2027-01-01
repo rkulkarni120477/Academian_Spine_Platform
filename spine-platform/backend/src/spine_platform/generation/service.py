@@ -53,7 +53,7 @@ def _session(engine: Engine, tenant_id: uuid.UUID, user_id: uuid.UUID) -> Tenant
 def request_generation(
     engine: Engine, actor: CoreActor, spine_id: uuid.UUID, library_source_id: uuid.UUID
 ) -> dict[str, Any]:
-    if actor.role not in _WRITER_ROLES:
+    if not actor.roles.intersection(_WRITER_ROLES):
         raise CoreError(403, "FORBIDDEN", "forbidden")
     spine_library.require_spine_writer(engine, actor, spine_id)
     source = spine_library.get_library_source(engine, actor, library_source_id)
@@ -79,7 +79,7 @@ def read_generation_job(engine: Engine, actor: CoreActor, job_id: uuid.UUID) -> 
     if job is None or job["kind"] != JOB_KIND:
         raise CoreError(404, "NOT_FOUND", "not found")
     requested_by = (job["payload"] or {}).get("requested_by")
-    if requested_by != str(actor.user_id) and actor.role != "ADMIN":
+    if requested_by != str(actor.user_id) and "ADMIN" not in actor.roles:
         raise CoreError(404, "NOT_FOUND", "not found")
     return {
         "job_id": str(job["id"]),

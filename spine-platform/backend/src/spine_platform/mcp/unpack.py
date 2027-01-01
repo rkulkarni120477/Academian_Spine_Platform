@@ -34,10 +34,10 @@ def _subject_key(value: str) -> str:
 
 def _writer_spine(session, actor: CoreActor, spine_id: uuid.UUID) -> dict[str, Any]:
     """Opening a cursor is a write-intent action: CREATOR on their own spine, or ADMIN."""
-    if actor.role not in _WRITER_ROLES:
+    if not actor.roles.intersection(_WRITER_ROLES):
         raise CoreError(403, "FORBIDDEN", "Not allowed to perform this action")
     spine = _readable_spine(session, actor, spine_id)
-    if actor.role == "CREATOR":
+    if "CREATOR" in actor.roles:
         owner = session.execute(
             sa.text("SELECT created_by FROM spines WHERE id = :id"), {"id": spine_id}
         ).scalar_one()
@@ -95,7 +95,7 @@ def start_session(
             if spine["current_version_id"] is None:
                 raise CoreError(404, "NOT_FOUND", "Spine has no current version")
             version = _current_version(session, actor, spine)
-            if version["status"] != "DRAFT" or actor.role not in DRAFT_READER_ROLES:
+            if version["status"] != "DRAFT" or not actor.roles.intersection(DRAFT_READER_ROLES):
                 raise CoreError(409, "NOT_PATCHABLE", "Only a draft version can be unpacked")
             session.execute(
                 sa.text("SELECT 1 FROM spines WHERE id = :id FOR UPDATE"), {"id": spine_id}

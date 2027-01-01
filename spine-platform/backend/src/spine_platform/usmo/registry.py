@@ -27,7 +27,7 @@ def _session(engine: Engine, actor: CoreActor) -> TenantSession:
 
 
 def import_entries(engine: Engine, actor: CoreActor, fmt: str, text: str) -> list[dict[str, Any]]:
-    if actor.role != "ADMIN":
+    if "ADMIN" not in actor.roles:
         raise CoreError(403, "FORBIDDEN", "forbidden")
     try:
         records = parse_records(fmt, text, key_field="usmo_id", optional_fields=_OPTIONAL)
@@ -84,7 +84,7 @@ def import_entries(engine: Engine, actor: CoreActor, fmt: str, text: str) -> lis
 
 
 def list_entries(engine: Engine, actor: CoreActor) -> list[dict[str, Any]]:
-    if actor.role not in READER_ROLES:
+    if not actor.roles.intersection(READER_ROLES):
         raise CoreError(403, "FORBIDDEN", "forbidden")
     with _session(engine, actor) as session, session.begin():
         rows = session.execute(

@@ -41,6 +41,11 @@ class CoreActor:
     user_id: uuid.UUID
     tenant_id: uuid.UUID
     role: str
+    roles: frozenset[str] = None
+
+    def __post_init__(self):
+        if self.roles is None:
+            object.__setattr__(self, "roles", frozenset({self.role}))
 
 
 def _not_found() -> CoreError:
@@ -52,7 +57,7 @@ def _forbidden() -> CoreError:
 
 
 def _require_reader(actor: CoreActor) -> None:
-    if actor.role not in READER_ROLES:
+    if not actor.roles.intersection(READER_ROLES):
         raise _forbidden()
 
 
@@ -62,7 +67,7 @@ def _session(engine: Engine, actor: CoreActor) -> TenantSession:
 
 def _published_clause(actor: CoreActor) -> str:
     """Viewers may see only spines that have a published version."""
-    if actor.role in DRAFT_READER_ROLES:
+    if actor.roles.intersection(DRAFT_READER_ROLES):
         return ""
     return (
         " AND EXISTS (SELECT 1 FROM spine_versions v WHERE v.spine_id = s.id "
@@ -112,7 +117,7 @@ def list_versions(engine: Engine, actor: CoreActor, spine_id: uuid.UUID) -> list
         ).one_or_none()
         if spine is None:
             raise _not_found()
-        status_filter = "" if actor.role in DRAFT_READER_ROLES else " AND v.status = 'PUBLISHED'"
+        status_filter = "" if actor.roles.intersection(DRAFT_READER_ROLES) else " AND v.status = 'PUBLISHED'"
         rows = session.execute(
             sa.text(
                 "SELECT v.id, v.spine_id, v.version_number, v.status, "
@@ -126,7 +131,7 @@ def list_versions(engine: Engine, actor: CoreActor, spine_id: uuid.UUID) -> list
 
 
 def create_spine(engine: Engine, actor: CoreActor, title: str) -> dict:
-    if actor.role not in WRITER_ROLES:
+    if not actor.roles.intersection(WRITER_ROLES):
         raise _forbidden()
     clean = title.strip()
     if not 1 <= len(clean) <= 255:
@@ -174,7 +179,7 @@ def list_rows(engine: Engine, actor: CoreActor, spine_id: uuid.UUID, version_id:
         )
         if version is None:
             raise _not_found()
-        if actor.role not in DRAFT_READER_ROLES and version["status"] != "PUBLISHED":
+        if not actor.roles.intersection(DRAFT_READER_ROLES) and version["status"] != "PUBLISHED":
             raise _not_found()
         columns = ", ".join(NATIONAL_FIELDS)
         rows = session.execute(

@@ -86,7 +86,7 @@ def validate_fields(fields: dict[str, str]) -> dict[str, str]:
 
 
 def _version_for_write(session, actor: CoreActor, spine_id: uuid.UUID, version_id: uuid.UUID):
-    if actor.role not in {"CREATOR", "ADMIN"}:
+    if not actor.roles.intersection({"CREATOR", "ADMIN"}):
         raise CoreError(403, "FORBIDDEN", "forbidden")
     spine = session.execute(
         sa.text("SELECT created_by FROM spines WHERE id = :id FOR UPDATE"),
@@ -94,7 +94,7 @@ def _version_for_write(session, actor: CoreActor, spine_id: uuid.UUID, version_i
     ).one_or_none()
     if spine is None:
         raise CoreError(404, "NOT_FOUND", "not found")
-    if actor.role == "CREATOR" and spine.created_by != actor.user_id:
+    if "CREATOR" in actor.roles and spine.created_by != actor.user_id:
         raise CoreError(403, "FORBIDDEN", "forbidden")
     version = (
         session.execute(
@@ -272,7 +272,7 @@ def update_row(
 def clone_version(
     engine: Engine, actor: CoreActor, spine_id: uuid.UUID, source_id: uuid.UUID
 ) -> dict:
-    if actor.role not in {"CREATOR", "ADMIN"}:
+    if not actor.roles.intersection({"CREATOR", "ADMIN"}):
         raise CoreError(403, "FORBIDDEN", "forbidden")
     new_id = uuid.uuid4()
     with _session(engine, actor) as session, session.begin():
@@ -281,7 +281,7 @@ def clone_version(
         ).one_or_none()
         if spine is None:
             raise CoreError(404, "NOT_FOUND", "not found")
-        if actor.role == "CREATOR" and spine.created_by != actor.user_id:
+        if "CREATOR" in actor.roles and spine.created_by != actor.user_id:
             raise CoreError(403, "FORBIDDEN", "forbidden")
         source = session.execute(
             sa.text("SELECT id FROM spine_versions WHERE id = :v AND spine_id = :s"),
@@ -336,7 +336,7 @@ def clone_version(
 
 
 def validate(engine: Engine, actor: CoreActor, spine_id: uuid.UUID, version_id: uuid.UUID) -> dict:
-    if actor.role not in {"CREATOR", "SME_REVIEWER", "ADMIN"}:
+    if not actor.roles.intersection({"CREATOR", "SME_REVIEWER", "ADMIN"}):
         raise CoreError(403, "FORBIDDEN", "forbidden")
     columns = ", ".join(NATIONAL_FIELDS)
     with _session(engine, actor) as session, session.begin():
@@ -372,7 +372,7 @@ def validate(engine: Engine, actor: CoreActor, spine_id: uuid.UUID, version_id: 
 def list_audit(
     engine: Engine, actor: CoreActor, spine_id: uuid.UUID, version_id: uuid.UUID
 ) -> list[dict]:
-    if actor.role not in {"CREATOR", "ADMIN"}:
+    if not actor.roles.intersection({"CREATOR", "ADMIN"}):
         raise CoreError(403, "FORBIDDEN", "forbidden")
     with _session(engine, actor) as session, session.begin():
         rows = session.execute(

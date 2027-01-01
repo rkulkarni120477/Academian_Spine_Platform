@@ -133,7 +133,7 @@ def _load_concepts(
 def build_cre_workbook(
     engine: Engine, actor: CoreActor, spine_id: uuid.UUID, version_id: uuid.UUID
 ) -> CreWorkbook:
-    if actor.role not in READER_ROLES:
+    if not actor.roles.intersection(READER_ROLES):
         raise CoreError(403, "FORBIDDEN", "forbidden")
     with _session(engine, actor) as session, session.begin():
         version = (
@@ -150,7 +150,7 @@ def build_cre_workbook(
         )
         if version is None:
             raise CoreError(404, "NOT_FOUND", "not found")
-        if actor.role not in DRAFT_READER_ROLES and version["status"] != "PUBLISHED":
+        if not actor.roles.intersection(DRAFT_READER_ROLES) and version["status"] != "PUBLISHED":
             raise CoreError(404, "NOT_FOUND", "not found")
         if version["status"] not in EXPORTABLE:
             raise CoreError(409, "CONFLICT", "only approved or published versions can be exported")

@@ -32,7 +32,7 @@ def _session(engine: Engine, actor: CoreActor) -> TenantSession:
 def import_nodes(
     engine: Engine, actor: CoreActor, taxonomy_type: str, fmt: str, text: str
 ) -> list[dict[str, Any]]:
-    if actor.role != "ADMIN":
+    if "ADMIN" not in actor.roles:
         raise CoreError(403, "FORBIDDEN", "forbidden")
     if not _TYPE.fullmatch(taxonomy_type):
         raise CoreError(
@@ -103,7 +103,7 @@ def import_nodes(
 def list_nodes(
     engine: Engine, actor: CoreActor, taxonomy_type: str | None = None
 ) -> list[dict[str, Any]]:
-    if actor.role not in READER_ROLES:
+    if not actor.roles.intersection(READER_ROLES):
         raise CoreError(403, "FORBIDDEN", "forbidden")
     with _session(engine, actor) as session, session.begin():
         if taxonomy_type is None:

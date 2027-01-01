@@ -69,12 +69,12 @@ def _invalid(message: str) -> CoreError:
 
 
 def _require_reader(actor: CoreActor) -> None:
-    if actor.role not in LIBRARY_READERS:
+    if not actor.roles.intersection(LIBRARY_READERS):
         raise _forbidden()
 
 
 def _require_writer(actor: CoreActor) -> None:
-    if actor.role not in LIBRARY_WRITERS:
+    if not actor.roles.intersection(LIBRARY_WRITERS):
         raise _forbidden()
 
 
@@ -268,9 +268,9 @@ def get_library_source(engine: Engine, actor: CoreActor, source_id: uuid.UUID) -
 
 def require_spine_writer(engine: Engine, actor: CoreActor, spine_id: uuid.UUID) -> None:
     get_spine(engine, actor, spine_id)  # visibility: 404 for other tenants
-    if actor.role == "ADMIN":
+    if "ADMIN" in actor.roles:
         return
-    if actor.role != "CREATOR":
+    if "CREATOR" not in actor.roles:
         raise _forbidden()
     with _session(engine, actor) as session, session.begin():
         owner = session.execute(

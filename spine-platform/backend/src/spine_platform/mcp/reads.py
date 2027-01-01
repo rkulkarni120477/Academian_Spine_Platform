@@ -31,7 +31,7 @@ def _not_found(message: str = "not found") -> CoreError:
 
 
 def _require_reader(actor: CoreActor) -> None:
-    if actor.role not in READER_ROLES:
+    if not actor.roles.intersection(READER_ROLES):
         raise _forbidden()
 
 
@@ -40,7 +40,7 @@ def _session(engine: Engine, actor: CoreActor) -> TenantSession:
 
 
 def _published_clause(actor: CoreActor) -> str:
-    if actor.role in DRAFT_READER_ROLES:
+    if actor.roles.intersection(DRAFT_READER_ROLES):
         return ""
     return (
         " AND EXISTS (SELECT 1 FROM spine_versions v WHERE v.spine_id = s.id "
@@ -69,7 +69,7 @@ def _current_version(session, actor: CoreActor, spine: dict[str, Any]) -> dict[s
     """The spine's current version, or a 404 when none is set or a viewer may not see it."""
     if spine["current_version_id"] is None:
         raise _not_found("Spine has no current version")
-    status_filter = "" if actor.role in DRAFT_READER_ROLES else " AND v.status = 'PUBLISHED'"
+    status_filter = "" if actor.roles.intersection(DRAFT_READER_ROLES) else " AND v.status = 'PUBLISHED'"
     version = (
         session.execute(
             sa.text(

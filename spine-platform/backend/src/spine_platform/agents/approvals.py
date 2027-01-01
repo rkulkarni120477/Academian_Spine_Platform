@@ -39,7 +39,7 @@ def _session(engine: Engine, actor: CoreActor) -> TenantSession:
 
 
 def _owns_or_admin(session, actor: CoreActor, spine_id: str | None) -> bool:
-    if actor.role == "ADMIN":
+    if "ADMIN" in actor.roles:
         return True
     if not spine_id:
         return False
@@ -71,13 +71,13 @@ def _status(row) -> str:
 
 
 def list_proposals(engine: Engine, actor: CoreActor, status: str | None = None) -> list[dict]:
-    if actor.role not in READ_ROLES:
+    if not actor.roles.intersection(READ_ROLES):
         raise CoreError(403, "FORBIDDEN", "forbidden")
     if status is not None and status not in STATUSES:
         raise CoreError(422, "INVALID_INPUT", "unknown status")
     params: dict[str, Any] = {"executed": EXECUTED_AUDIT_ACTION}
     where = ""
-    if actor.role == "CREATOR":
+    if "CREATOR" in actor.roles:
         where = (
             " WHERE p.change->>'spine_id' IN (SELECT id::text FROM spines WHERE created_by = :user)"
         )
@@ -111,7 +111,7 @@ def approve_proposal(
     proposal_id: uuid.UUID,
     change: dict[str, Any],
 ) -> dict[str, Any]:
-    if actor.role not in DECIDE_ROLES:
+    if not actor.roles.intersection(DECIDE_ROLES):
         raise CoreError(403, "FORBIDDEN", "forbidden")
     with _session(engine, actor) as session, session.begin():
         row = (
@@ -152,7 +152,7 @@ def reject_proposal(
     proposal_id: uuid.UUID,
     reason: str,
 ) -> dict[str, Any]:
-    if actor.role not in DECIDE_ROLES:
+    if not actor.roles.intersection(DECIDE_ROLES):
         raise CoreError(403, "FORBIDDEN", "forbidden")
     clean = reason.strip()
     if not clean or len(clean) > 1000:

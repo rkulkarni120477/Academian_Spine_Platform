@@ -71,15 +71,15 @@ def _load(session, spine_id: uuid.UUID, version_id: uuid.UUID) -> tuple[dict, di
 
 
 def _require_writer_for(actor: CoreActor, spine: dict) -> None:
-    if actor.role == "ADMIN":
+    if "ADMIN" in actor.roles:
         return
-    if actor.role == "CREATOR" and spine["created_by"] == actor.user_id:
+    if "CREATOR" in actor.roles and spine["created_by"] == actor.user_id:
         return
     raise _forbidden()
 
 
 def _require_assigned_sme(actor: CoreActor, spine: dict) -> None:
-    if actor.role != "SME_REVIEWER" or spine["assigned_sme_id"] != actor.user_id:
+    if "SME_REVIEWER" not in actor.roles or spine["assigned_sme_id"] != actor.user_id:
         raise _forbidden()
 
 
@@ -124,7 +124,7 @@ def assign_sme(
     version_id: uuid.UUID,
     sme_user_id: uuid.UUID,
 ) -> dict:
-    if actor.role not in {"CREATOR", "ADMIN"}:
+    if not actor.roles.intersection({"CREATOR", "ADMIN"}):
         raise _forbidden()
     with _session(engine, actor) as session, session.begin():
         spine, version = _load(session, spine_id, version_id)
@@ -151,7 +151,7 @@ def assign_sme(
 def submit_for_review(
     engine: Engine, actor: CoreActor, spine_id: uuid.UUID, version_id: uuid.UUID
 ) -> dict:
-    if actor.role not in {"CREATOR", "ADMIN"}:
+    if not actor.roles.intersection({"CREATOR", "ADMIN"}):
         raise _forbidden()
     with _session(engine, actor) as session, session.begin():
         spine, version = _load(session, spine_id, version_id)

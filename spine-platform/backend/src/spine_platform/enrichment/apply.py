@@ -53,7 +53,7 @@ def apply_enrichment(
     api_engine: Engine, human_engine: Engine, actor: CoreActor, proposal_id: uuid.UUID
 ) -> dict[str, Any]:
     """Apply one approved UPDATE_ROWS proposal written by the enrichment agent."""
-    if actor.role not in _APPLY_ROLES:
+    if not actor.roles.intersection(_APPLY_ROLES):
         raise CoreError(403, "FORBIDDEN", "forbidden")
     with (
         TenantSession(human_engine, scope=TenantContext(actor.tenant_id, actor.user_id)) as s,

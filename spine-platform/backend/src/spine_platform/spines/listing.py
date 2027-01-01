@@ -45,17 +45,17 @@ def _session(engine: Engine, actor: CoreActor) -> TenantSession:
 
 
 def _visibility(actor: CoreActor) -> tuple[str, dict[str, Any]]:
-    if actor.role == "CREATOR":
+    if "CREATOR" in actor.roles:
         return " AND s.created_by = :actor", {"actor": actor.user_id}
-    if actor.role == "ADMIN":
+    if "ADMIN" in actor.roles:
         return "", {}
-    if actor.role == "SME_REVIEWER":
+    if "SME_REVIEWER" in actor.roles:
         return (
             " AND (s.assigned_sme_id = :actor OR EXISTS (SELECT 1 FROM reviews r "
             "WHERE r.spine_id = s.id AND r.reviewer_id = :actor)) AND s.status <> 'DRAFT'",
             {"actor": actor.user_id},
         )
-    if actor.role == "VIEWER":
+    if "VIEWER" in actor.roles:
         return " AND s.status = 'PUBLISHED'", {}
     raise CoreError(403, "FORBIDDEN", "Not allowed to list Spines")
 

@@ -40,6 +40,13 @@ class Actor:
     email: str
     role: str
     capabilities: frozenset[str]
+    # A member may hold several tenant roles. `role` is the primary (highest) one, for display.
+    roles: frozenset[str] = None
+    is_platform_admin: bool = False
+
+    def __post_init__(self):
+        if self.roles is None:
+            object.__setattr__(self, "roles", frozenset({self.role}))
 
 
 def can_read_spine(
@@ -48,11 +55,11 @@ def can_read_spine(
     if tenant_id != actor.tenant_id or "spines.read" not in actor.capabilities:
         return False
     return (
-        actor.role == "ADMIN"
-        or (actor.role == "CREATOR" and owner_id == actor.user_id)
-        or (actor.role == "VIEWER" and status == "PUBLISHED")
+        "ADMIN" in actor.roles
+        or ("CREATOR" in actor.roles and owner_id == actor.user_id)
+        or ("VIEWER" in actor.roles and status == "PUBLISHED")
         or (
-            actor.role == "SME_REVIEWER"
+            "SME_REVIEWER" in actor.roles
             and status != "DRAFT"
             and (assigned_sme_id == actor.user_id or previously_reviewed)
         )
@@ -63,9 +70,9 @@ def can_mutate_spine(actor: Actor, *, tenant_id, owner_id, assigned_sme_id=None,
     if tenant_id != actor.tenant_id or "spines.mutate_content" not in actor.capabilities:
         return False
     return (
-        actor.role == "ADMIN"
-        or (actor.role == "CREATOR" and owner_id == actor.user_id)
-        or (patch_rows and actor.role == "SME_REVIEWER" and assigned_sme_id == actor.user_id)
+        "ADMIN" in actor.roles
+        or ("CREATOR" in actor.roles and owner_id == actor.user_id)
+        or (patch_rows and "SME_REVIEWER" in actor.roles and assigned_sme_id == actor.user_id)
     )
 
 
@@ -73,7 +80,7 @@ def can_decide_review(actor: Actor, *, tenant_id, reviewer_id):
     return (
         tenant_id == actor.tenant_id
         and "reviews.decide" in actor.capabilities
-        and actor.role == "SME_REVIEWER"
+        and "SME_REVIEWER" in actor.roles
         and reviewer_id == actor.user_id
     )
 
@@ -83,9 +90,9 @@ def can_read_review(actor: Actor, *, tenant_id, owner_id, reviewer_id, status):
         tenant_id == actor.tenant_id
         and "reviews.read" in actor.capabilities
         and (
-            actor.role == "ADMIN"
-            or (actor.role == "CREATOR" and owner_id == actor.user_id)
-            or (actor.role == "SME_REVIEWER" and reviewer_id == actor.user_id)
-            or (actor.role == "VIEWER" and status in {"APPROVED", "PUBLISHED"})
+            "ADMIN" in actor.roles
+            or ("CREATOR" in actor.roles and owner_id == actor.user_id)
+            or ("SME_REVIEWER" in actor.roles and reviewer_id == actor.user_id)
+            or ("VIEWER" in actor.roles and status in {"APPROVED", "PUBLISHED"})
         )
     )

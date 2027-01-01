@@ -33,7 +33,7 @@ def propose_concept(
     usmo_entry_id: uuid.UUID,
     label: str,
 ) -> dict[str, Any]:
-    if actor.role not in WRITER_ROLES:
+    if not actor.roles.intersection(WRITER_ROLES):
         raise CoreError(403, "FORBIDDEN", "forbidden")
     text = label.strip()
     if not text or len(text) > LABEL_MAX:
@@ -82,7 +82,7 @@ def decide_concept(
     human_engine: Engine, actor: CoreActor, concept_id: uuid.UUID, decision: Decision
 ) -> dict[str, Any]:
     """Human decision. Runs on the human-approver engine; the trigger repeats the checks."""
-    if actor.role not in REVIEWER_ROLES:
+    if not actor.roles.intersection(REVIEWER_ROLES):
         raise CoreError(403, "FORBIDDEN", "forbidden")
     new_status = "APPROVED" if decision == "APPROVE" else "REJECTED"
     with _session(human_engine, actor) as session, session.begin():

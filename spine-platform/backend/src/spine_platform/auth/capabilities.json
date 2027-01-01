@@ -171,6 +171,25 @@
     ]
   },
   {
+    "code": "admin.users.read",
+    "description": "List members of the tenant and their roles (tenant ADMIN and super administrator)",
+    "roles": [
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "admin.users.manage",
+    "description": "Add members, set roles, enable or disable members, reset passwords (tenant ADMIN and super administrator)",
+    "roles": [
+      "ADMIN"
+    ]
+  },
+  {
+    "code": "admin.platform.read",
+    "description": "Super administrator: platform-wide administration. Granted by platform_roles only, never by a tenant role",
+    "roles": []
+  },
+  {
     "code": "admin.roles.read",
     "description": "Read system role catalogue",
     "roles": [

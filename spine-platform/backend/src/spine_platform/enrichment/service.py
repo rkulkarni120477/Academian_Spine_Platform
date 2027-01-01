@@ -80,7 +80,7 @@ def request_enrichment(
     engine: Engine, actor: CoreActor, spine_id: uuid.UUID, payload_fields: dict[str, Any]
 ) -> dict[str, Any]:
     """Queue an enrichment run. Writers only. Queues; never writes spine content."""
-    if actor.role not in _WRITER_ROLES:
+    if not actor.roles.intersection(_WRITER_ROLES):
         raise CoreError(403, "FORBIDDEN", "forbidden")
     spine_library.require_spine_writer(engine, actor, spine_id)
     try:
@@ -126,7 +126,7 @@ def read_enrichment_job(engine: Engine, actor: CoreActor, job_id: uuid.UUID) -> 
     if job is None or job["kind"] != JOB_KIND:
         raise CoreError(404, "NOT_FOUND", "not found")
     requested_by = (job["payload"] or {}).get("requested_by")
-    if requested_by != str(actor.user_id) and actor.role != "ADMIN":
+    if requested_by != str(actor.user_id) and "ADMIN" not in actor.roles:
         raise CoreError(404, "NOT_FOUND", "not found")
     return {
         "job_id": str(job["id"]),

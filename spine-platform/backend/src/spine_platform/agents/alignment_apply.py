@@ -26,7 +26,7 @@ _APPLY_ROLES = {"CREATOR", "ADMIN"}
 def apply_alignment(
     api_engine: Engine, human_engine: Engine, actor: CoreActor, proposal_id: uuid.UUID
 ) -> dict[str, Any]:
-    if actor.role not in _APPLY_ROLES:
+    if not actor.roles.intersection(_APPLY_ROLES):
         raise CoreError(403, "FORBIDDEN", "forbidden")
     with (
         TenantSession(human_engine, scope=TenantContext(actor.tenant_id, actor.user_id)) as s,

@@ -34,7 +34,7 @@ def propose_alignment(
     alignment_type: str,
     rationale: str,
 ) -> dict[str, Any]:
-    if actor.role not in WRITER_ROLES:
+    if not actor.roles.intersection(WRITER_ROLES):
         raise CoreError(403, "FORBIDDEN", "forbidden")
     if not _ALIGNMENT_TYPE.fullmatch(alignment_type):
         raise CoreError(
@@ -89,7 +89,7 @@ def decide_alignment(
     human_engine: Engine, actor: CoreActor, alignment_id: uuid.UUID, decision: Decision
 ) -> dict[str, Any]:
     """Human decision on the human-approver engine. The trigger repeats the checks."""
-    if actor.role not in REVIEWER_ROLES:
+    if not actor.roles.intersection(REVIEWER_ROLES):
         raise CoreError(403, "FORBIDDEN", "forbidden")
     new_status = "APPROVED" if decision == "APPROVE" else "REJECTED"
     with _session(human_engine, actor) as session, session.begin():
