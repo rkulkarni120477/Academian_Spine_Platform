@@ -13,7 +13,8 @@ from test_agent_platform import _count, _seed_approved_concept  # noqa: F401 - f
 from test_enrichment import ENRICH_VERSION, HUMAN, TENANT_A, TENANT_B, FakeProvider, world  # noqa: F401
 from test_spine_core_api import CREATOR, api  # noqa: F401 - api fixture
 
-from spine_platform.agents import alignment, apply, governance, specialists, supervisor
+from spine_platform.agents import alignment, apply, governance, specialists
+from spine_platform.agents import task_supervisor as supervisor
 from spine_platform.agents.checkpoints import TenantCheckpointSaver
 from spine_platform.spines.core import CoreActor, CoreError
 
