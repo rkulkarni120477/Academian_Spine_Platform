@@ -82,6 +82,8 @@ def create_spine(
     spine_rows = tables["spine_rows"]
     spine_id, version_id = uuid.uuid4(), uuid.uuid4()
     with engine.begin() as connection:
+        # Test seed only: the schema owner inherits the approver role (see DECISIONS-LOG).
+        connection.execute(sa.text("SET LOCAL session_replication_role = replica"))
         scope(connection, tenant, creator)
         connection.execute(
             sa.insert(spines),

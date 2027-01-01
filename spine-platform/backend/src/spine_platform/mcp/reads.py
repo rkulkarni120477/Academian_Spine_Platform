@@ -15,6 +15,7 @@ from sqlalchemy.engine import Engine
 
 from spine_platform.db.session import TenantContext, TenantSession
 from spine_platform.export.national import NATIONAL_FIELDS
+from spine_platform.k12.fields import public_k12
 from spine_platform.spines.core import DRAFT_READER_ROLES, READER_ROLES, CoreActor, CoreError
 
 # Same caps as the reference unpack tools (LOOKUP_CAP).
@@ -86,7 +87,7 @@ def _current_version(session, actor: CoreActor, spine: dict[str, Any]) -> dict[s
 
 
 def _rows(session, version_id: uuid.UUID) -> list[dict[str, Any]]:
-    columns = ", ".join(NATIONAL_FIELDS)
+    columns = ", ".join((*NATIONAL_FIELDS, "k12_fields", "certificates", "usmo_objectives"))
     result = session.execute(
         sa.text(
             f"SELECT id, row_order, {columns} FROM spine_rows "
@@ -101,6 +102,10 @@ def _public_row(row: dict[str, Any]) -> dict[str, Any]:
     out: dict[str, Any] = {"id": str(row["id"]), "row_order": row["row_order"]}
     for field in NATIONAL_FIELDS:
         out[field] = row[field]
+    # Same K-12 shape as the reference read: flattened certificates, no server provenance.
+    out["k12_fields"] = public_k12(row["k12_fields"], row["certificates"])
+    usmo = row["usmo_objectives"]
+    out["usmo_objectives"] = list(usmo) if usmo else None
     return out
 
 

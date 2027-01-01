@@ -25,7 +25,8 @@ from sqlalchemy.exc import IntegrityError
 from spine_platform.agents import governance
 from spine_platform.db.session import TenantContext, TenantSession
 from spine_platform.export.national import NATIONAL_FIELDS
-from spine_platform.mcp import reads, writes
+from spine_platform.k12.fields import resolve_row
+from spine_platform.mcp import reads, rowcols, writes
 from spine_platform.mcp.unpack import BATCH_SIZE, _owned, _writer_spine
 from spine_platform.spines.authoring import validate_fields
 from spine_platform.spines.core import CoreActor, CoreError
@@ -98,7 +99,11 @@ def _clean_span_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         missing = [name for name in NATIONAL_FIELDS if name not in item]
         if missing and not (row_id is None and missing == ["course_id_national"]):
             raise CoreError(422, "VALIDATION_FAILED", f"missing fields: {', '.join(missing)}")
-        extra = [key for key in item if key != "id" and key not in NATIONAL_FIELDS]
+        extra = [
+            key
+            for key in item
+            if key not in ("id", "k12_fields", "usmo_objectives") and key not in NATIONAL_FIELDS
+        ]
         if extra:
             raise CoreError(422, "VALIDATION_FAILED", f"unknown fields: {', '.join(extra)}")
         raw_values = {name: str(item.get(name, "")) for name in NATIONAL_FIELDS}
@@ -110,6 +115,9 @@ def _clean_span_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if not values["course_id_national"]:
             raise CoreError(422, "VALIDATION_FAILED", "Course_ID_National cannot be empty")
         values["suggested_instr_hours"] = str(int(values["suggested_instr_hours"] or 0))
+        for key in ("k12_fields", "usmo_objectives"):
+            if key in item:
+                values[key] = item[key]
         cleaned.append({"id": row_id, "new": row_id is None, **values})
     return cleaned
 
@@ -139,11 +147,14 @@ def _ordered_rows(session, version_id: uuid.UUID) -> list[dict[str, Any]]:
             "id": str(row["id"]),
             "course_id_national": str(row["course_id_national"] or ""),
             "competency_domain": row["competency_domain"] or "",
+            "k12_fields": row["k12_fields"],
+            "certificates": row["certificates"],
+            "usmo_objectives": row["usmo_objectives"],
         }
         for row in session.execute(
             sa.text(
-                "SELECT id, course_id_national, competency_domain FROM spine_rows "
-                "WHERE spine_version_id = :v ORDER BY row_order"
+                "SELECT id, course_id_national, competency_domain, k12_fields, certificates, "
+                "usmo_objectives FROM spine_rows WHERE spine_version_id = :v ORDER BY row_order"
             ),
             {"v": version_id},
         ).mappings()
@@ -195,9 +206,11 @@ def _plan_span(
     subject_key = subject.strip().casefold() if subject else None
     for item in items:
         row = dict(item)
+        stored_row = by_id.get(row["id"]) if row["id"] is not None else None
         if row["id"] is None:
             row["id"] = str(uuid.uuid4())
             row["course_id_national"] = next(fresh)
+        row.update(resolve_row(row, stored_row))
         if subject is not None:
             if row["competency_domain"].strip().casefold() != subject_key:
                 raise CoreError(
@@ -379,12 +392,6 @@ def propose_commit_batch(
     return _proposal(engine, actor, record["spine_id"], version, change, count=len(plan["written"]))
 
 
-def _values(item: dict[str, Any]) -> dict[str, Any]:
-    values = {name: item[name] for name in NATIONAL_FIELDS}
-    values["suggested_instr_hours"] = int(values["suggested_instr_hours"])
-    return values
-
-
 def apply_span(
     session, change: dict[str, Any], *, proposal_id: uuid.UUID, actor: CoreActor
 ) -> None:
@@ -439,17 +446,17 @@ def apply_span(
         if result.rowcount != 1:
             raise governance.GovernanceError("ROW_NOT_FOUND", "row not found in this version", 409)
 
-    assignments = ", ".join(f"{name} = :{name}" for name in NATIONAL_FIELDS)
     for item in change["rows"]:
         if item["new"]:
             continue
         try:
             result = session.execute(
                 sa.text(
-                    f"UPDATE spine_rows SET {assignments} WHERE tenant_id = current_tenant_id() "
+                    f"UPDATE spine_rows SET {rowcols.update_assignments()} "
+                    "WHERE tenant_id = current_tenant_id() "
                     "AND id = :row AND spine_version_id = :version"
                 ),
-                {**_values(item), "row": uuid.UUID(item["id"]), "version": version_id},
+                {**rowcols.sql_values(item), "row": uuid.UUID(item["id"]), "version": version_id},
             )
         except IntegrityError as exc:
             raise governance.GovernanceError(
@@ -464,13 +471,11 @@ def apply_span(
             session.execute(
                 sa.text(
                     "INSERT INTO spine_rows (id, tenant_id, spine_version_id, row_order, "
-                    + ", ".join(NATIONAL_FIELDS)
-                    + ") VALUES (:id, :tenant, :version, :order, "
-                    + ", ".join(f":{name}" for name in NATIONAL_FIELDS)
-                    + ")"
+                    f"{rowcols.insert_columns()}) VALUES (:id, :tenant, :version, :order, "
+                    f"{rowcols.insert_values()})"
                 ),
                 {
-                    **_values(item),
+                    **rowcols.sql_values(item),
                     "id": uuid.UUID(item["id"]),
                     "tenant": actor.tenant_id,
                     "version": version_id,

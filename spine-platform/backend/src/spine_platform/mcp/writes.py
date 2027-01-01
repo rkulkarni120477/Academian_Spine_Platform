@@ -19,7 +19,8 @@ from sqlalchemy.exc import IntegrityError
 from spine_platform.agents import governance
 from spine_platform.db.session import TenantContext, TenantSession
 from spine_platform.export.national import NATIONAL_FIELDS, NATIONAL_HEADER
-from spine_platform.mcp import reads
+from spine_platform.k12.fields import resolve_row
+from spine_platform.mcp import reads, rowcols
 from spine_platform.mcp.unpack import _writer_spine
 from spine_platform.spines.authoring import validate_fields
 from spine_platform.spines.core import CoreActor, CoreError
@@ -65,7 +66,11 @@ def _clean_rows(rows: list[dict[str, Any]]) -> list[dict[str, str]]:
         missing = [name for name in NATIONAL_FIELDS if name not in item]
         if missing:
             raise CoreError(422, "VALIDATION_FAILED", f"missing fields: {', '.join(missing)}")
-        extra = [key for key in item if key != "id" and key not in NATIONAL_FIELDS]
+        extra = [
+            key
+            for key in item
+            if key not in ("id", "k12_fields", "usmo_objectives") and key not in NATIONAL_FIELDS
+        ]
         if extra:
             raise CoreError(422, "VALIDATION_FAILED", f"unknown fields: {', '.join(extra)}")
         raw = {_HEADER_FOR[name]: str(item[name]) for name in NATIONAL_FIELDS}
@@ -73,6 +78,9 @@ def _clean_rows(rows: list[dict[str, Any]]) -> list[dict[str, str]]:
         if not values["course_id_national"]:
             raise CoreError(422, "VALIDATION_FAILED", "Course_ID_National cannot be empty")
         values["suggested_instr_hours"] = str(int(values["suggested_instr_hours"] or 0))
+        for key in ("k12_fields", "usmo_objectives"):
+            if key in item:
+                values[key] = item[key]
         cleaned.append({"id": row_id, **values})
     return sorted(cleaned, key=lambda row: row["id"])
 
@@ -103,18 +111,21 @@ def propose_update_rows(
             raise CoreError(
                 409, "SESSION_OPEN", "An unpack session is open. Finish or abort it first."
             )
-        existing = {
-            str(row_id): str(course)
-            for row_id, course in session.execute(
+        stored = {
+            str(row["id"]): dict(row)
+            for row in session.execute(
                 sa.text(
-                    "SELECT id, course_id_national FROM spine_rows WHERE spine_version_id = :v"
+                    "SELECT id, course_id_national, k12_fields, certificates, usmo_objectives "
+                    "FROM spine_rows WHERE spine_version_id = :v"
                 ),
                 {"v": version["id"]},
-            )
+            ).mappings()
         }
+        existing = {row_id: str(row["course_id_national"]) for row_id, row in stored.items()}
         for item in cleaned:
             if item["id"] not in existing:
                 raise CoreError(404, "NOT_FOUND", "One or more rows are not on the current version")
+            item.update(resolve_row(item, stored[item["id"]]))
         courses = [item["course_id_national"] for item in cleaned]
         if len(set(courses)) != len(courses):
             raise CoreError(409, "CONFLICT", "Course_ID_National repeats within the request")
@@ -162,16 +173,14 @@ def _apply_update(
     )
     version_id = uuid.UUID(change["version_id"])
     for item in change["rows"]:
-        values = {name: item[name] for name in NATIONAL_FIELDS}
-        values["suggested_instr_hours"] = int(values["suggested_instr_hours"])
-        assignments = ", ".join(f"{name} = :{name}" for name in NATIONAL_FIELDS)
         try:
             result = session.execute(
                 sa.text(
-                    f"UPDATE spine_rows SET {assignments} WHERE tenant_id = current_tenant_id() "
+                    f"UPDATE spine_rows SET {rowcols.update_assignments()} "
+                    "WHERE tenant_id = current_tenant_id() "
                     "AND id = :row AND spine_version_id = :version"
                 ),
-                {**values, "row": uuid.UUID(item["id"]), "version": version_id},
+                {**rowcols.sql_values(item), "row": uuid.UUID(item["id"]), "version": version_id},
             )
         except IntegrityError as exc:
             raise governance.GovernanceError(
