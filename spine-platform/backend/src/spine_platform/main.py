@@ -896,6 +896,16 @@ def review_queue_route(request: Request):
     )
 
 
+@protected("reviews.list_assigned")
+def assigned_reviews_route(request: Request):
+    engine = auth_service(request).engine
+    return JSONResponse(
+        jsonable_encoder(
+            _core_call(spine_reviews.list_assigned_reviews, engine, _core_actor(request))
+        )
+    )
+
+
 @protected("users.list_sme_directory")
 def directory_users_route(
     request: Request, role: str | None = None, include_inactive: bool = False
@@ -1376,6 +1386,7 @@ def create_app(*, service=None) -> FastAPI:
         "/api/v1/k12-generation-jobs/{job_id}", read_k12_job_route, methods=["GET"]
     )
     application.add_api_route("/api/v1/reviews/queue", review_queue_route, methods=["GET"])
+    application.add_api_route("/api/v1/reviews/assigned", assigned_reviews_route, methods=["GET"])
     application.add_api_route("/api/v1/directory/users", directory_users_route, methods=["GET"])
     application.add_api_route("/api/v1/approvals", list_approvals_route, methods=["GET"])
     application.add_api_route(

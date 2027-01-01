@@ -5,7 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { useAuth } from "@/components/AuthProvider";
 import { LoginForm } from "@/components/LoginForm";
-import { ErrorMessage, describeError } from "@/components/ui";
+import { ErrorMessage, describeError } from "@/components/not-yet-available";
 
 function TenantChooser() {
   const { pendingTenants, chooseTenant } = useAuth();

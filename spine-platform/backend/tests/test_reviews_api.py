@@ -175,3 +175,56 @@ def test_admin_sees_every_version_in_the_queue(api, database):  # noqa: F811
     _submit_for_sme(client, SME, database)
     items = _queue(client, ADMIN).json()
     assert [i["version_id"] for i in items] == [str(DRAFT_VERSION)]
+
+
+def _seed_sme_review(database, review_id, reviewer, status="PENDING"):
+    # The target does not create review rows yet (review creation is not ported).
+    # This seeds one directly, so the reference-shaped read can be tested.
+    with database.begin() as c:
+        c.execute(
+            sa.text(
+                "INSERT INTO reviews (id, tenant_id, spine_id, version_id, reviewer_id, status, "
+                "review_type) VALUES (:id, :tenant, :spine, :version, :reviewer, "
+                "CAST(:status AS review_status), 'SME')"
+            ),
+            {
+                "id": review_id,
+                "tenant": TENANT_A,
+                "spine": DRAFT_SPINE,
+                "version": DRAFT_VERSION,
+                "reviewer": reviewer,
+                "status": status,
+            },
+        )
+
+
+def test_assigned_reviews_envelope_lists_only_active_sme_reviews(api, database):  # noqa: F811
+    client = TestClient(create_app())
+    active = uuid.UUID("70000000-0000-4000-8000-000000000001")
+    done = uuid.UUID("70000000-0000-4000-8000-000000000002")
+    _seed_sme_review(database, active, SME, "IN_PROGRESS")
+    _seed_sme_review(database, done, SME, "COMPLETED")
+    response = client.get("/api/v1/reviews/assigned", headers=headers(SME, TENANT_A))
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert set(body) == {"items"}
+    assert [item["id"] for item in body["items"]] == [str(active)]
+    item = body["items"][0]
+    assert item["spine_id"] == str(DRAFT_SPINE)
+    assert item["version_id"] == str(DRAFT_VERSION)
+    assert item["review_type"] == "SME"
+    assert item["status"] == "IN_PROGRESS"
+    for key in ("version_status", "content_revision", "review_due_date", "reviewer_name"):
+        assert key in item
+
+
+def test_assigned_reviews_are_private_to_the_reviewer_and_role(api, database):  # noqa: F811
+    client = TestClient(create_app())
+    review = uuid.UUID("70000000-0000-4000-8000-000000000003")
+    _add_user(database, OTHER_SME, "other-sme@local.invalid", "SME_REVIEWER", TENANT_A)
+    _seed_sme_review(database, review, SME)
+    other = client.get("/api/v1/reviews/assigned", headers=headers(OTHER_SME, TENANT_A))
+    assert other.status_code == 200
+    assert other.json() == {"items": []}
+    creator = client.get("/api/v1/reviews/assigned", headers=headers(CREATOR, TENANT_A))
+    assert creator.status_code == 403

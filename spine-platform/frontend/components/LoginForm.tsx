@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
-import { ErrorMessage, describeError } from "@/components/ui";
+import { ErrorMessage, describeError } from "@/components/not-yet-available";
 
 export interface LoginFormProps {
   onSubmit: (email: string, password: string) => Promise<void>;

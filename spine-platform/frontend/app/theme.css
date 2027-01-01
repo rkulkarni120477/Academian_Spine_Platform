@@ -1,0 +1,130 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 40% 99%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 217 91% 45%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 210 40% 96%;
+    /* 47% measured 4.61:1 on solid --background but only 4.48:1 (live axe
+       scan) against bg-muted/30 — a tinted surface, not solid --background,
+       so it doesn't land at the same ratio. 44% clears 5:1+ on every surface
+       this renders on (solid background/card and the muted/30 tint alike),
+       with real margin instead of sitting on the boundary. */
+    --muted-foreground: 215 16% 44%;
+    --accent: 210 40% 94%;
+    --accent-foreground: 222 47% 11%;
+    /* 60% measured 3.70:1 as text and 3.62:1 behind white — both under the
+       4.5:1 AA floor. 48% clears it on every surface (4.76:1 on --background,
+       4.87:1 on --card, 4.66:1 for --destructive-foreground on top). */
+    --destructive: 0 84% 48%;
+    --destructive-foreground: 0 0% 98%;
+    --success: 142 71% 40%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 45%;
+    --warning-foreground: 0 0% 100%;
+    --info: 217 91% 45%;
+    --info-foreground: 0 0% 100%;
+    --border: 214 32% 91%;
+    /* --input is the visible boundary of form controls (input/select/textarea/
+       outline button), so WCAG 1.4.11 wants 3:1 against the page. 88% measured
+       1.31:1; 58% gives 3.24:1. --border stays light: it is decorative only. */
+    --input: 214 32% 58%;
+    --ring: 217 91% 45%;
+    --radius: 0.625rem;
+    --chart-1: 217 91% 50%;
+    --chart-2: 142 71% 40%;
+    --chart-3: 38 92% 45%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 340 75% 55%;
+    --sidebar: 0 0% 100%;
+    --sidebar-foreground: 222 47% 11%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+    -webkit-text-size-adjust: 100%;
+    -ms-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    font-size: 16px;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings:
+      "rlig" 1,
+      "calt" 1;
+  }
+
+  /* Disable Microsoft Edge's default password reveal eye icon */
+  input[type="password"]::-ms-reveal,
+  input[type="password"]::-ms-clear {
+    display: none;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin::-webkit-scrollbar {
+    height: 8px;
+    width: 8px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 4px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.5);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .scrollbar-table::-webkit-scrollbar {
+      height: 14px;
+      width: 12px;
+    }
+    .scrollbar-table::-webkit-scrollbar-track {
+      background: hsl(var(--muted) / 0.6);
+    }
+    .scrollbar-table::-webkit-scrollbar-thumb {
+      background: hsl(var(--muted-foreground) / 0.4);
+      background-clip: padding-box;
+      border: 3px solid transparent;
+      border-radius: 9999px;
+    }
+    .scrollbar-table::-webkit-scrollbar-thumb:hover {
+      background: hsl(var(--muted-foreground) / 0.65);
+      background-clip: padding-box;
+    }
+    .scrollbar-table::-webkit-scrollbar-corner {
+      background: hsl(var(--muted) / 0.6);
+    }
+  }
+  .text-navy {
+    color: hsl(var(--foreground));
+  }
+}
+
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select,
+  button[role="combobox"] {
+    font-size: 16px;
+  }
+}

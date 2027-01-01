@@ -39,7 +39,9 @@ SOURCE_COLUMNS = (
     "created_at, updated_at, category::text AS category, name, description, source_key, "
     "state_code, normalized_url, original_filename, content_type, size_bytes, s3_key, "
     "crawl_status, is_active, latest_revision_number, successful_revision_id, "
-    "successful_focus_text, item_count, error_detail, crawled_at, metadata_json"
+    "successful_focus_text, item_count, error_detail, crawled_at, "
+    "source_url AS url, metadata_json AS metadata, "
+    "(is_active AND successful_revision_id IS NOT NULL AND COALESCE(item_count, 0) > 0) AS usable"
 )
 LIBRARY_CRAWL_STATUSES = (
     "DRAFT",

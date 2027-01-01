@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
-import { AppHeader } from "@/components/AppHeader";
 import { AuthProvider } from "@/components/AuthProvider";
+import { AppProviders } from "@/providers/app-providers";
+import "./theme.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -11,18 +12,17 @@ export const metadata: Metadata = {
     "Generate, review, and export CTE Spines and CRE/USMO workbooks.",
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body>
+    <html lang="en" suppressHydrationWarning>
+      <body suppressHydrationWarning>
         <AuthProvider>
-          <a className="skip-link" href="#main">
-            Skip to main content
-          </a>
-          <AppHeader />
-          <main id="main" tabIndex={-1}>
-            {children}
-          </main>
+          <AppProviders>{children}</AppProviders>
         </AuthProvider>
       </body>
     </html>

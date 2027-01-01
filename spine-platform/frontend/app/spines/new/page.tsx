@@ -1,7 +1,7 @@
 "use client";
 
 import { RequireAuth } from "@/components/RequireAuth";
-import { NotYetAvailable } from "@/components/ui";
+import { NotYetAvailable } from "@/components/not-yet-available";
 
 export default function NewSpinePage() {
   return (

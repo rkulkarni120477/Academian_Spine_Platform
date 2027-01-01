@@ -820,3 +820,15 @@ See `docs/PHASE-G-REPORT.md`. Final full suite 520 passed, 0 failed. Parity 21 p
   the list and filter shape are ported. Deviation: `cluster` and `pathway` filters are not
   offered on the library list, because the target library has no spine-level classification.
 - Reference `usable` rule kept: active, a successful revision, and at least one item.
+
+## Phase H slice 2: assigned reviews (reference shape)
+
+- Added `GET /api/v1/reviews/assigned` with the reference envelope `{items}`. It returns the
+  SME's active SME reviews (PENDING or IN_PROGRESS), oldest first, for SME_REVIEWER only.
+  `GET /api/v1/reviews/queue` (version-based, Phase E) is kept unchanged so existing callers
+  still work.
+- **Open gap**: the target does not create `reviews` rows yet. Assignment and submit do not
+  write them, so `/reviews/assigned` returns empty until review creation and the review
+  lifecycle (start, comments, approve, request changes) are ported. Tests seed rows directly.
+- Tenant scoping: `reviews` has `tenant_id` under RLS in the database. The legacy schema JSON
+  (`db/legacy_schema.json`) omits it, so that file is out of date for this table.

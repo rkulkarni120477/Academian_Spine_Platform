@@ -94,3 +94,39 @@ def list_directory_users(
             .all()
         )
     return [dict(row) for row in rows]
+
+
+ACTIVE_SME_REVIEW_STATUSES = ("PENDING", "IN_PROGRESS")
+
+
+def list_assigned_reviews(engine: Engine, actor: CoreActor) -> dict[str, Any]:
+    """Reference GET /reviews/assigned: the SME's active SME reviews, oldest first.
+
+    Returns the reference ReviewListResponse envelope. Only SME_REVIEWER may call it.
+    """
+    if actor.role != "SME_REVIEWER":
+        raise CoreError(403, "FORBIDDEN", "Only SME_REVIEWER may list assigned reviews")
+    with _session(engine, actor) as session, session.begin():
+        rows = (
+            session.execute(
+                sa.text(
+                    "SELECT r.id, r.spine_id, r.version_id, r.reviewer_id, "
+                    "  u.name AS reviewer_name, r.status::text AS status, "
+                    "  r.review_type::text AS review_type, r.comments, r.submitted_at, "
+                    "  r.completed_at, r.created_at, r.updated_at, "
+                    "  v.status::text AS version_status, v.content_revision, "
+                    "  sp.review_due_date "
+                    "FROM reviews r "
+                    "JOIN spine_versions v ON v.id = r.version_id "
+                    "JOIN spines sp ON sp.id = r.spine_id "
+                    "LEFT JOIN users u ON u.id = r.reviewer_id "
+                    "WHERE r.reviewer_id = :user AND r.review_type = 'SME' "
+                    "  AND r.status::text IN :statuses "
+                    "ORDER BY r.created_at ASC, r.id ASC"
+                ).bindparams(sa.bindparam("statuses", expanding=True)),
+                {"user": actor.user_id, "statuses": list(ACTIVE_SME_REVIEW_STATUSES)},
+            )
+            .mappings()
+            .all()
+        )
+    return {"items": [dict(row) for row in rows]}
