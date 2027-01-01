@@ -67,9 +67,15 @@ def seeded(database, monkeypatch):
                 ),
                 {"t": tenant, "u": user, "r": role, "a": active},
             )
+        c.execute(sa.text("SELECT set_config('app.identity_function', 'on', true)"))
+        c.execute(
+            sa.text(
+                "INSERT INTO tenant_user_roles (tenant_id, user_id, role) "
+                "SELECT tenant_id, user_id, role FROM tenant_memberships ON CONFLICT DO NOTHING"
+            )
+        )
     api_url = runtime(database).url.render_as_string(hide_password=False)
     monkeypatch.setenv("SPINE_ENV", "local")
-    monkeypatch.setenv("SPINE_LOCAL_AUTH_SECRET", SECRET)
     monkeypatch.setenv("SPINE_LOCAL_DATABASE_URL", api_url)
     # TestClient sends Host: testserver; the token and request host must match this value.
     monkeypatch.setenv("SPINE_LOCAL_API_HOST", "testserver")
@@ -87,7 +93,13 @@ def test_single_tenant_login_returns_token_and_membership(seeded):
     body = response.json()
     assert body["token_type"] == "Bearer"
     assert body["tenants"] == [
-        {"id": str(TENANT_A), "slug": "alpha", "name": "Alpha", "role": "SME_REVIEWER"}
+        {
+            "id": str(TENANT_A),
+            "slug": "alpha",
+            "name": "Alpha",
+            "role": "SME_REVIEWER",
+            "roles": ["SME_REVIEWER"],
+        }
     ]
 
 
