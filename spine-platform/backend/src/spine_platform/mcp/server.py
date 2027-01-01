@@ -217,6 +217,22 @@ def build_mcp(authenticate: Authenticate) -> tuple[MCPAuthMiddleware, Any]:
 
     @server.tool(
         description=(
+            "Propose deleting every row of the named subjects, then renumbering the rest (draft "
+            "versions only). Nothing is deleted until a human approves the exact change. Pass "
+            "expected_revision from the read."
+        )
+    )
+    def delete_subjects(
+        spine_id: str, expected_revision: int, subjects: list[str]
+    ) -> dict[str, Any]:
+        return _run(
+            lambda engine, actor: writes.propose_delete_subjects(
+                engine, actor, _uuid(spine_id, "spine_id"), expected_revision, subjects
+            )
+        )
+
+    @server.tool(
+        description=(
             "Commit a confirmed batch. Not available yet: batch commits will need human approval, "
             "which is not built in this release."
         )

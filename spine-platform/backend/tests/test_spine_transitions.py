@@ -170,11 +170,17 @@ def test_submit_needs_an_assignment_and_passing_validation(world):
     assert early.status_code == 409
     assign(client)
     with world.begin() as c:
+        # Test seeding only: the schema owner inherits the approver role, so the row guard
+        # would refuse this direct edit. Triggers are bypassed for this one statement.
+        c.execute(sa.text("SET LOCAL session_replication_role = replica"))
         c.execute(sa.text("UPDATE spine_rows SET blooms_level = 'Nonsense'"))
     bad = client.post(url("/submit"), headers=auth(CREATOR, TENANT_A))
     assert bad.status_code == 409
     assert "validation" in bad.json()["error"]["message"]
     with world.begin() as c:
+        # Test seeding only: the schema owner inherits the approver role, so the row guard
+        # would refuse this direct edit. Triggers are bypassed for this one statement.
+        c.execute(sa.text("SET LOCAL session_replication_role = replica"))
         c.execute(sa.text("UPDATE spine_rows SET blooms_level = 'Apply'"))
     ok = client.post(url("/submit"), headers=auth(CREATOR, TENANT_A))
     assert ok.status_code == 200
