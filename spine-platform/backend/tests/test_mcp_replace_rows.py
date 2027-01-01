@@ -312,3 +312,25 @@ def test_commit_batch_refuses_a_row_of_another_subject(world):
 
 def _db_session(engine):
     return engine.connect()
+
+
+def test_approver_role_cannot_move_an_unpack_cursor_outside_an_approved_apply(world):
+    with TestClient(create_app()) as client:
+        started = _call(
+            client, CREATOR, TENANT_A, "start_unpack_session", {"spine_id": str(DRAFT_SPINE)}
+        )
+        engine = runtime(world, "test_human")
+        try:
+            with pytest.raises(sa.exc.DBAPIError) as raised:
+                with (
+                    TenantSession(engine, scope=TenantContext(TENANT_A, ADMIN)) as session,
+                    session.begin(),
+                ):
+                    session.execute(
+                        sa.text("UPDATE tenant_unpack_sessions SET next_index = 1 WHERE id = :id"),
+                        {"id": uuid.UUID(started["session_id"])},
+                    )
+            assert "approved proposal" in str(raised.value)
+        finally:
+            engine.dispose()
+        _call(client, CREATOR, TENANT_A, "abort_session", {"session_id": started["session_id"]})
